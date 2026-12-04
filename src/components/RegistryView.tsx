@@ -19,7 +19,7 @@ import { CardTemplate, Student } from '../types';
 import { downloadStudentsCsv } from '../lib/csv';
 import { exportClassPhotoDirectoryPdf } from '../lib/pdfExport';
 
-type StatusFilter = 'all' | 'missing_photo' | 'unreceipted' | 'ready';
+type StatusFilter = 'all' | 'missing_photo' | 'missing_locker' | 'unreceipted' | 'ready';
 type ViewMode = 'table' | 'grid';
 
 interface RegistryViewProps {
@@ -69,6 +69,7 @@ export function RegistryView({
     return students.filter((s) => {
       if (classFilter !== 'ALL' && s.className !== classFilter) return false;
       if (statusFilter === 'missing_photo' && s.photoDataUrl) return false;
+      if (statusFilter === 'missing_locker' && s.lockerNumber.trim()) return false;
       if (statusFilter === 'unreceipted' && s.receiptStatus === 'kvitterad') return false;
       if (
         statusFilter === 'ready' &&
@@ -167,7 +168,7 @@ export function RegistryView({
             <Sparkles className="w-4 h-4 text-[#1B365D]" />
             {loadingSample
               ? 'Laddar Neptunigymnasium...'
-              : 'Ladda Neptunigymnasium (15 elever · 3 klasser)'}
+              : 'Ladda Neptunigymnasium (24 elever · 4 klasser)'}
           </button>
           <button
             type="button"
@@ -266,11 +267,12 @@ export function RegistryView({
           </select>
 
           {/* Segmented Status Filter */}
-          <div className="flex items-center p-0.5 bg-slate-100 rounded-md border border-slate-200/70">
+          <div className="flex items-center p-0.5 bg-slate-100 rounded-md border border-slate-200/70 overflow-x-auto">
             {(
               [
                 ['all', 'Alla'],
                 ['missing_photo', 'Saknar foto'],
+                ['missing_locker', 'Saknar skåp'],
                 ['unreceipted', 'Ej kvitterad'],
                 ['ready', 'Klara'],
               ] as [StatusFilter, string][]
@@ -435,8 +437,16 @@ export function RegistryView({
                       <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
                         {s.id}
                       </td>
-                      <td className="py-2.5 px-3 font-mono tabular-nums text-xs text-slate-700 whitespace-nowrap">
-                        {s.lockerNumber || '—'}
+                      <td className="py-2.5 px-3 whitespace-nowrap">
+                        {s.lockerNumber.trim() ? (
+                          <span className="font-mono tabular-nums text-xs text-slate-700">
+                            {s.lockerNumber}
+                          </span>
+                        ) : (
+                          <span className="text-xs font-medium text-amber-700">
+                            Saknar skåp
+                          </span>
+                        )}
                       </td>
                       <td className="py-2.5 px-3 whitespace-nowrap">
                         {s.photoDataUrl ? (

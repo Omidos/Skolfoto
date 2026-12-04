@@ -564,7 +564,7 @@ export function ImportStorageView({
                 className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 hover:text-slate-900 rounded-md whitespace-nowrap"
               >
                 <Sparkles className="w-3.5 h-3.5 text-[#1B365D]" />
-                Ladda Neptunigymnasium (3 klasser)
+                Ladda Neptunigymnasium (4 klasser)
               </button>
             </div>
 

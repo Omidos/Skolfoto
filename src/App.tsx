@@ -134,13 +134,36 @@ export default function App() {
 
       if (!alreadySeeded) {
         const samples = await buildSampleStudents();
-        await putStudentsBatch(samples);
+        const existingMap = new Map(loadedStudents.map((s) => [s.id, s]));
+        const mergedSamples = samples.map((sample) => {
+          const existing = existingMap.get(sample.id);
+          if (!existing) return sample;
+          return {
+            ...existing,
+            photoDataUrl: existing.photoDataUrl || sample.photoDataUrl,
+            photoFilename: existing.photoFilename || sample.photoFilename,
+            photoUpdatedAt: existing.photoUpdatedAt || sample.photoUpdatedAt,
+          };
+        });
+        await putStudentsBatch(mergedSamples);
         finalStudents = await getAllStudents();
+
+        let tplChanged = false;
         if (
           !finalTemplate.schoolName ||
           finalTemplate.schoolName === 'Nordiska Gymnasiet'
         ) {
           finalTemplate = { ...finalTemplate, schoolName: 'Neptunigymnasium' };
+          tplChanged = true;
+        }
+        if (!finalTemplate.logoDataUrl) {
+          finalTemplate = {
+            ...finalTemplate,
+            logoDataUrl: DEFAULT_CARD_TEMPLATE.logoDataUrl,
+          };
+          tplChanged = true;
+        }
+        if (tplChanged) {
           await saveCardTemplate(finalTemplate);
         }
         await markSeededNeptuni();
@@ -414,15 +437,22 @@ export default function App() {
       const samples = await buildSampleStudents();
       await putStudentsBatch(samples);
       setStudents(await getAllStudents());
-      if (template.schoolName !== 'Neptunigymnasium') {
-        const updatedTpl = { ...template, schoolName: 'Neptunigymnasium' };
+      if (
+        template.schoolName !== 'Neptunigymnasium' ||
+        !template.logoDataUrl
+      ) {
+        const updatedTpl = {
+          ...template,
+          schoolName: 'Neptunigymnasium',
+          logoDataUrl: template.logoDataUrl || DEFAULT_CARD_TEMPLATE.logoDataUrl,
+        };
         setTemplate(updatedTpl);
         await saveCardTemplate(updatedTpl);
       }
       await markSeededNeptuni();
       notify(
         'success',
-        `Neptunigymnasium laddat: ${samples.length} testelever i 3 klasser (NA24A, TE24B, SA23A).`
+        `Neptunigymnasium laddat: ${samples.length} testelever i 4 klasser (NA24A, TE24B, SA23A, EK24A).`
       );
     } catch {
       notify('error', 'Kunde inte ladda exempeldata.');

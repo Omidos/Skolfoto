@@ -54,6 +54,7 @@ export const DEFAULT_CARD_TEMPLATE: CardTemplate = {
   subtitle: 'Elevlegitimation · Läsår 2026/2027',
   primaryColor: '#1B365D',
   accentColor: '#3B6BA5',
+  logoDataUrl: '/assets/aistudio/images_dbc3b460.jpeg',
   codeType: 'qr',
   codeField: 'id',
   showClass: true,

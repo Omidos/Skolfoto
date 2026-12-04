@@ -57,10 +57,24 @@ export function IdCardPreview({
       {/* Top Full-Bleed Header */}
       <div>
         <div
-          className="px-[4.7%] py-[3.2%] flex items-center justify-between gap-3"
+          className="px-[4.7%] py-[2.8%] flex items-center gap-3"
           style={{ backgroundColor: template.primaryColor || '#1B365D' }}
         >
-          <div className="min-w-0">
+          {template.logoDataUrl && (
+            <div className="bg-white rounded-md p-1 shadow-xs shrink-0 flex items-center justify-center">
+              <img
+                src={template.logoDataUrl}
+                alt="Skollogotyp"
+                referrerPolicy="no-referrer"
+                className={
+                  forPrint
+                    ? 'h-[9.5mm] w-auto max-w-[14mm] object-contain block'
+                    : 'h-9 sm:h-11 w-auto max-w-[46px] object-contain block'
+                }
+              />
+            </div>
+          )}
+          <div className="min-w-0 flex-1">
             <div className="font-display font-bold text-white leading-tight truncate text-[clamp(11px,2.2cqw,18px)]">
               {template.schoolName || 'Skola'}
             </div>
@@ -68,14 +82,6 @@ export function IdCardPreview({
               {template.subtitle || 'Elevlegitimation'}
             </div>
           </div>
-          {template.logoDataUrl && (
-            <img
-              src={template.logoDataUrl}
-              alt="Skollogotyp"
-              referrerPolicy="no-referrer"
-              className="max-h-7 sm:max-h-9 max-w-[22%] object-contain shrink-0"
-            />
-          )}
         </div>
         <div
           className="h-[3px] w-full"

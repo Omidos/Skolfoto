@@ -140,7 +140,7 @@ export async function hasSeededNeptuni(): Promise<boolean> {
   const db = await openDb();
   const tx = db.transaction(STORE_SETTINGS, 'readonly');
   const record = await reqToPromise(
-    tx.objectStore(STORE_SETTINGS).get('neptuniSeededV1') as IDBRequest<
+    tx.objectStore(STORE_SETTINGS).get('neptuniSeededV2') as IDBRequest<
       { key: string; value: boolean } | undefined
     >
   );
@@ -150,7 +150,7 @@ export async function hasSeededNeptuni(): Promise<boolean> {
 export async function markSeededNeptuni(): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(STORE_SETTINGS, 'readwrite');
-  tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniSeededV1', value: true });
+  tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniSeededV2', value: true });
   await txDone(tx);
 }
 

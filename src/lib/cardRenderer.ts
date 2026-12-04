@@ -138,34 +138,46 @@ export async function renderCr80CardToDataUrl(
   ctx.fillStyle = template.accentColor || '#3B6BA5';
   ctx.fillRect(0, headerH, CR80_WIDTH_PX, 10);
 
-  // Optional school logo in header right
-  let titleMaxWidth = CR80_WIDTH_PX - 96;
+  // Optional school logo on the LEFT side beside school name
+  let textStartX = 48;
   if (template.logoDataUrl) {
     try {
       const logoImg = await loadImage(template.logoDataUrl);
-      const maxLogoH = 88;
-      const maxLogoW = 190;
+      const maxLogoH = 98;
+      const maxLogoW = 112;
       const ratio = Math.min(maxLogoW / logoImg.width, maxLogoH / logoImg.height);
       const lw = logoImg.width * ratio;
       const lh = logoImg.height * ratio;
-      const lx = CR80_WIDTH_PX - 48 - lw;
-      const ly = (headerH - lh) / 2;
-      ctx.drawImage(logoImg, lx, ly, lw, lh);
-      titleMaxWidth = lx - 64;
+      const pad = 10;
+      const boxW = lw + pad * 2;
+      const boxH = lh + pad * 2;
+      const boxX = 44;
+      const boxY = (headerH - boxH) / 2;
+
+      ctx.save();
+      drawRoundedRectPath(ctx, boxX, boxY, boxW, boxH, 12);
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fill();
+      ctx.drawImage(logoImg, boxX + pad, boxY + pad, lw, lh);
+      ctx.restore();
+
+      textStartX = boxX + boxW + 26;
     } catch {
       // Ignore logo load error
     }
   }
 
+  const titleMaxWidth = CR80_WIDTH_PX - textStartX - 44;
+
   // School name & subtitle
   ctx.fillStyle = '#FFFFFF';
   ctx.font = '700 40px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textBaseline = 'middle';
-  ctx.fillText(template.schoolName || 'Skola', 48, 56, titleMaxWidth);
+  ctx.fillText(template.schoolName || 'Skola', textStartX, 56, titleMaxWidth);
 
   ctx.fillStyle = 'rgba(255,255,255,0.82)';
   ctx.font = '500 22px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif';
-  ctx.fillText(template.subtitle || 'Elevlegitimation', 48, 104, titleMaxWidth);
+  ctx.fillText(template.subtitle || 'Elevlegitimation', textStartX, 104, titleMaxWidth);
 
   // Portrait frame (3:4 ratio)
   const photoX = 48;
