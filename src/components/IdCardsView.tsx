@@ -17,6 +17,7 @@ import {
   AppSettings,
   CardCodeField,
   CardCodeType,
+  CardLayoutStyle,
   CardTemplate,
   DEFAULT_CARD_TEMPLATE,
   Student,
@@ -38,10 +39,10 @@ interface IdCardsViewProps {
 }
 
 const COLOR_PRESETS = [
+  { name: 'Malmögrön', primary: '#006837', accent: '#8BB8E8' },
+  { name: 'Neptuni Havsblå', primary: '#00527A', accent: '#9ABEAA' },
+  { name: 'Malmö Gripröd', primary: '#B91C2E', accent: '#006837' },
   { name: 'Marinblå', primary: '#1B365D', accent: '#3B6BA5' },
-  { name: 'Skogsgrön', primary: '#1B4332', accent: '#40916C' },
-  { name: 'Skiffer', primary: '#1E293B', accent: '#475569' },
-  { name: 'Vinröd', primary: '#6B1D2C', accent: '#A63446' },
 ];
 
 export function IdCardsView({
@@ -414,8 +415,34 @@ export function IdCardsView({
 
         {rightTab === 'template' ? (
           <div className="p-5 space-y-5">
+            {/* Card Layout Style */}
+            <div className="space-y-2">
+              <div className="text-xs font-medium text-slate-700">Kortdesign &amp; stil</div>
+              <div className="grid grid-cols-2 gap-1.5">
+                {(
+                  [
+                    ['neptuni_light', 'Malmö Neptuni (Ljus)'],
+                    ['classic_band', 'Färgat sidhuvud'],
+                  ] as [CardLayoutStyle, string][]
+                ).map(([style, label]) => (
+                  <button
+                    key={style}
+                    type="button"
+                    onClick={() => void onUpdateTemplate({ ...template, cardStyle: style })}
+                    className={`py-2 px-2.5 text-xs font-medium rounded-md border transition-colors whitespace-nowrap ${
+                      (template.cardStyle || 'neptuni_light') === style
+                        ? 'bg-[#1B365D] text-white border-[#1B365D]'
+                        : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
             {/* School Identity */}
-            <div className="space-y-3">
+            <div className="space-y-3 pt-4 border-t border-slate-100">
               <div>
                 <label className="block text-xs font-medium text-slate-700 mb-1">
                   Skolans namn

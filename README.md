@@ -1,8 +1,8 @@
 # Skolkortet — Lokalt Elevregister, ID-kort & Skåphantering
 
-**Skolkortet** är ett modernt, 100 % lokalt elevregister för skolor och gymnasier byggt med React, TypeScript och Tailwind CSS. All elevdata, alla elevfoton och alla skåpkvittenser lagras lokalt på datorn i **IndexedDB** — helt utan krav på extern server eller molntjänst.
+**Skolkortet** är ett modernt, 100 % lokalt elevregister för skolor och gymnasier (förkonfigurerat för **Malmö Neptunigymnasium**) byggt med React, TypeScript och Tailwind CSS. All elevdata, alla elevfoton och alla skåpkvittenser lagras lokalt på datorn i **IndexedDB** — helt utan krav på extern server eller molntjänst.
 
-Programmet är särskilt utformat för snabb administration vid terminsstart: importera elevlistor via CSV, fotografera elever direkt via webbkameran, skriv ut liggande CR80 ID-kort direkt till **Magicard Prima 4** utan krångliga kortprogram, hantera skåp och PIN-koder med digital skärmsignatur eller fotokvittens, samt exportera färdiga PDF-rapporter.
+Programmet är utformat för snabb administration vid terminsstart: importera elevlistor via CSV, fotografera elever direkt via webbkameran, skriv ut liggande CR80 ID-kort direkt till **Magicard Prima 4** utan krångliga kortprogram, hantera skåp och PIN-koder med digital skärmsignatur eller fotokvittens, samt skriv ut hela klassen på ett enda A4-ark för lärarna.
 
 ---
 
@@ -24,23 +24,25 @@ Programmet är särskilt utformat för snabb administration vid terminsstart: im
 
 ## Funktioner
 
-### Elevregister & Klasskatalog
-- **Snabbsökning & filtrering:** Sök i realtid på elevnamn, klass, elev-ID, e-post eller skåpnummer. Filtrera på klass samt status (*Alla*, *Saknar foto*, *Saknar skåp*, *Ej kvitterad*, *Klara*).
-- **Tabellvy & Fotogalleri:** Växla mellan en kompakt tabellvy för snabb hantering och ett klassfotogalleri för att se alla elever och deras porträtt samtidigt.
-- **Elevkort & snabbredigering:** Klicka på valfri elev för att redigera uppgifter, tilldela skåp, slumpa PIN-kod eller hoppa direkt till Fotostudio och ID-kort.
-- **PDF- & CSV-export:** Exportera aktuellt urval eller vald klass som en snygg **PDF-fotokatalog** eller CSV-fil (UTF-8 med BOM för svensk Excel).
+### Elevregister, Kompakt Fotogalleri & A4-utskrift för lärare
+- **Snabbsökning & filtrering:** Sök i realtid på elevnamn, klass, elev-ID (`UTB...`), e-post eller skåpnummer. Filtrera på klass samt status (*Alla*, *Saknar foto*, *Saknar skåp*, *Ej kvitterad*, *Klara*).
+- **Tabellvy & Kompakt Fotogalleri:** Växla mellan kompakt tabellvy och ett överskådligt klassfotogalleri (6–8 passfoton per rad på datorskärm) så hela klassen syns direkt utan onödig skrollning.
+- **Apple TV-inspirerad bildzoom (Lightbox):** Klicka på valfri elevbild (i fotogalleriet, tabellen eller elevkortet) för en mjuk fjädrande zoomeffekt från miniatyrbilden med 3D-lutning, ljusskimmer och piltangentsbläddring mellan klasskamraterna.
+- **Centrerad Elev-popup:** Klicka på elevens namn för att öppna hela elevkortet som en centrerad popup-modal med alla uppgifter, foto, skåp, PIN-generator och snabbknappar.
+- **UTB + initialer som Elev-ID:** Automatiskt förslag av 6-teckens Elev-ID enligt skolstandard (t.ex. `UTBAHG` för Astrid Holmberg) när nya elever skapas eller importeras utan ID.
+- **1-sida A4-PDF för lärare & CSV-export:** Exportera vald klass som en kompakt **A4-fotokatalog** (upp till 30 elever per ark, eller 35 för större klasser — så hela klassen får plats på ett enda A4-papper) eller som svensk CSV-fil (UTF-8 med BOM).
 
 ### Fotostudio (Webbkamera)
 - **Direkt fotografering i gränssnittet:** Välj kamera, spegelvänd bild, justera digital zoom och använd den inbyggda 3:4-ansiktsguiden för jämna passfoton (`600 × 800 px`).
-- **Elevkö för klassfotografering:** Filtrera på klass och bocka i *Endast utan foto* — klicka *Spara & nästa elev* för att fotografera en hel klass i rasande tempo.
+- **Elevkö för klassfotografering:** Filtrera på klass och bocka i *Endast utan foto* — klicka *Spara & nästa elev* för att fotografera en hel klass i högt tempo.
 - **Filuppladdning som reserv:** Ladda upp befintliga bilder om kamera saknas; bilden beskärs automatiskt till exakt 3:4-porträttformat.
 
 ### ID-kort & Magicard Prima 4
-- **Liggande CR80-mall (`85,6 × 54 mm`):** Inbyggd mallredigerare för skolnamn, underrubrik/läsår, uppladdningsbar logotyp (placerad snyggt till vänster bredvid skolnamnet), profilfärg, valbara fält och sidfot.
-- **Offline QR-kod & Code 128-streckkod:** Genererar skarpa koder lokalt kopplade till Elev-ID, Personkod eller Skåpnummer.
+- **Malmö Neptunigymnasium-design i CR80 (`85,6 × 54 mm`):** Ljus, modern kortdesign med **Malmö stad-logotyp** till vänster bredvid skolnamnet, ren vit vänsterkant, Malmögrön (`#006837`) + Öresundsblå (`#8BB8E8`) accentlinje, diskret kustvåg i bakgrunden och kort underrubrik (`Läsår 2026/2027`). Kan även växlas till klassisk mörk toppbanner eller valfri profilfärg i mallredigeraren.
+- **Offline QR-kod & Code 128-streckkod:** Genererar skarpa koder lokalt kopplade till Elev-ID (`UTB...`), Personkod eller Skåpnummer.
 - **Skriv ut direkt till Magicard Prima 4 (utan externt kortprogram):** Kantlös `@media print`-utskrift i exakt CR80-storlek (`85,6 × 54 mm`, 0 mm marginaler) riktad direkt mot skrivarens Windows/macOS-drivrutin.
 - **CR80 PDF & A4-ark PDF:** Exportera antingen 1 kort per CR80-sida (för utskrift via PDF-läsare till Prima 4) eller A4-ark med 8 kort/sida och skärmärken.
-- **Magicard-exportpaket (ZIP):** Packar `magicard_export.csv` (UTF-8 med BOM och valbar bildsökväg som `foto\2401.jpg`), mappen `foto/` samt färdigrenderade **300 DPI PNG-kort** (`1012 × 638 px`) klara för massutskrift.
+- **Magicard-exportpaket (ZIP):** Packar `magicard_export.csv` (UTF-8 med BOM och valbar bildsökväg som `foto\UTBAHG.jpg`), mappen `foto/` samt färdigrenderade **300 DPI PNG-kort** (`1012 × 638 px`) klara för massutskrift.
 
 ### Skåp, PIN-koder & Kvittenser
 - **Skåp- & PIN-hantering:** Tilldela skåpnummer och PIN-koder direkt i tabellen med automatisk dubblettvarning och slumpgenerator för 4-siffriga PIN-koder.
@@ -53,7 +55,7 @@ Programmet är särskilt utformat för snabb administration vid terminsstart: im
 ### Lokal databas (IndexedDB), CSV-import & `foto`-mapp
 - **100 % lokalt utan server:** All data, foton och kvittenser lagras i webbläsarens **IndexedDB** på hårddisken.
 - **Synk till lokal `foto`-mapp:** Koppla en fysisk mapp på datorn (t.ex. `foto`) i Chrome/Edge via *File System Access API* så skrivs elevbilder (`<ElevID>.jpg`) och kvittenser automatiskt till hårddisken — plus ett-klicks nedladdning av `foto.zip` i alla webbläsare.
-- **Smart CSV-import:** Automatisk avkänning av semikolon (`;`) och kommatecken (`,`), stöd för svenska tecken (`å, ä, ö` i både UTF-8 och Windows-1252), visuell kolumnmappning och dubbletthantering.
+- **Smart CSV-import:** Automatisk avkänning av semikolon (`;`) och kommatecken (`,`), stöd för svenska tecken (`å, ä, ö` i både UTF-8 och Windows-1252), visuell kolumnmappning, automatisk `UTB...`-generering om ID saknas och dubbletthantering.
 - **Fullständig JSON-backup:** Exportera och återställ hela databasen inklusive foton, kvittenser och kortmall som en enda fil.
 
 ---
@@ -80,10 +82,17 @@ Du behöver **inte** längre använda gamla, instabila ID-kortprogram (t.ex. äl
 
 ## Nyheter & Ändringslogg (Changelog)
 
+### v1.3 — Apple TV-bildzoom, centrerad elev-popup, 40 elever & 1-sida A4 för lärare
+- **Apple TV-inspirerad bildzoom (Lightbox):** Klick på valfritt elevfoto öppnar nu en inzoomad popup som animeras mjukt ut från den klickade bilden, med 3D-lutning vid musrörelse, diskret ljusskimmer och piltangentsbläddring genom hela klassen.
+- **Centrerad Elev-popup:** Klick på elevens namn öppnar nu hela elevkortet som en ren centrerad popup-modal istället för sidopanel.
+- **Kompakt Fotogalleri & 1-sida A4-PDF:** Mindre passfoton i 6–8 kolumner i fotogalleriet samt ny A4-PDF för lärare (`5 × 6` = 30 elever per A4-ark, eller `5 × 7` = 35 elever för större klasser) så hela klassen ryms på en sida.
+- **UTB + initialer som Elev-ID:** Alla elever använder formatet `UTB` + initialer (t.ex. `UTBAHG`) med automatisk generering vid registrering och CSV-import.
+- **Utökat klassregister (40 elever & 36 foton):** 10 elever per klass i 4 klasser (`NA24A`, `TE24B`, `SA23A`, `EK24A`), där 9 av 10 i varje klass har unika studioporträtt och 1 elev per klass saknar foto.
+- **Malmö Neptunigymnasium-kortdesign:** Ljus kommunal kortdesign i Malmögrön (`#006837`) och Öresundsblå (`#8BB8E8`), ren vit vänsterkant, Malmö stad-logga till vänster samt renodlad underrubrik (`Läsår 2026/2027`).
+
 ### v1.2 — Neptunigymnasium, Malmö stad-logga & skåpfilter
-- **Malmö stad-logga på ID-kortet:** Logotypen placeras nu på vänstra sidan direkt bredvid skolnamnet i en krispig vit ram — både i skärmförhandsvisningen, vid CR80-direktutskrift, i 300 DPI PNG-export och i PDF.
-- **Nytt filter *Saknar skåp*:** Snabbknapp direkt i Elevregistrets filterrad för att omedelbart lista alla elever som saknar tilldelat skåpnummer, med tydlig markering i tabellen.
-- **Utökat testregister (Neptunigymnasium):** 24 färdiga testelever i 4 klasser (`NA24A`, `TE24B`, `SA23A`, `EK24A`) med 14 porträttfoton, skåp, PIN-koder och exempelkvittenser för omedelbar testning.
+- **Malmö stad-logga på ID-kortet:** Logotypen placeras på vänstra sidan direkt bredvid skolnamnet — i skärmförhandsvisningen, CR80-direktutskrift, 300 DPI PNG-export och PDF.
+- **Nytt filter *Saknar skåp*:** Snabbknapp direkt i Elevregistrets filterrad för att lista elever utan tilldelat skåpnummer.
 - **Utskriftsguide för Magicard Prima 4:** Inbyggd checklista direkt i ID-kortsvyn för snabb direktutskrift utan externa kortprogram.
 
 ### v1.1 — Testklasser & automatisk initiering
@@ -131,4 +140,4 @@ Den färdiga applikationen hamnar i mappen `dist/` och kan köras lokalt på sko
 
 - **Frontend:** React 19, TypeScript, Vite, Tailwind CSS v4, Lucide Icons
 - **Lokal lagring:** Native IndexedDB (`skolkortet-local-db`) + File System Access API (`foto`-mapp)
-- **Kort, koder & dokument:** `jsPDF` (PDF-kataloger, skåprapporter, kvitton, CR80/A4 ID-kort), `JSZip` (Magicard-paket & `foto.zip`), `qrcode`, `JsBarcode` (Code 128)
+- **Kort, koder & dokument:** `jsPDF` (A4-fotokataloger, skåprapporter, kvitton, CR80/A4 ID-kort), `JSZip` (Magicard-paket & `foto.zip`), `qrcode`, `JsBarcode` (Code 128)

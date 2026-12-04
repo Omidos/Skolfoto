@@ -14,42 +14,49 @@ export async function exportClassPhotoDirectoryPdf(
   students: Student[],
   heading: string,
   schoolName: string,
-  primaryHex = '#1B365D'
+  primaryHex = '#006837'
 ): Promise<void> {
   const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
   const [r, g, b] = hexToRgb(primaryHex);
   const pageW = 210;
   const pageH = 297;
-  const marginX = 14;
-  const cols = 3;
-  const rows = 4;
+  const marginX = 10;
+
+  // 5x6 = 30 elever per A4 (standard), eller 5x7 = 35 elever om en hel klass är 31–35 elever
+  const cols = 5;
+  const rows = students.length > 30 && students.length <= 35 ? 7 : 6;
   const perPage = cols * rows;
-  const gapX = 6;
-  const gapY = 6;
+  const gapX = 3.5;
+  const gapY = rows === 7 ? 2.4 : 3.2;
+  const headerH = 16;
+  const startY = 20;
+  const bottomLimit = pageH - 9;
   const cardW = (pageW - marginX * 2 - gapX * (cols - 1)) / cols;
-  const cardH = 57;
-  const startY = 30;
+  const cardH = (bottomLimit - startY - gapY * (rows - 1)) / rows;
   const totalPages = Math.max(1, Math.ceil(students.length / perPage));
+
+  const imgH = rows === 7 ? 23.6 : 28.4;
+  const imgW = imgH * 0.75; // 3:4 passfoto-proportioner
 
   for (let p = 0; p < totalPages; p++) {
     if (p > 0) doc.addPage();
 
-    // Header
+    // Compact A4 Header
     doc.setFillColor(r, g, b);
-    doc.rect(0, 0, pageW, 20, 'F');
+    doc.rect(0, 0, pageW, headerH, 'F');
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
-    doc.setFontSize(13);
-    doc.text(schoolName || 'Skolkortet', marginX, 9.5);
+    doc.setFontSize(11.5);
+    doc.text(schoolName || 'Skolkortet', marginX, 7.2);
     doc.setFont('helvetica', 'normal');
-    doc.setFontSize(9.5);
-    doc.text(`${heading}  ·  ${students.length} elever`, marginX, 15.5);
-
     doc.setFontSize(8.5);
+    doc.text(`${heading}  ·  ${students.length} elever`, marginX, 12.6);
+
+    doc.setFontSize(8);
     doc.text(
       `Utskriven ${new Date().toLocaleDateString('sv-SE')}  ·  Sida ${p + 1} av ${totalPages}`,
       pageW - marginX,
-      15.5,
+      12.6,
       { align: 'right' }
     );
 
@@ -60,21 +67,21 @@ export async function exportClassPhotoDirectoryPdf(
       const x = marginX + col * (cardW + gapX);
       const y = startY + row * (cardH + gapY);
 
-      // Card outline
+      // Subtle card border
       doc.setDrawColor(226, 232, 240);
       doc.setFillColor(255, 255, 255);
-      doc.roundedRect(x, y, cardW, cardH, 2, 2, 'FD');
+      doc.roundedRect(x, y, cardW, cardH, 1.5, 1.5, 'FD');
 
-      // Photo area (left side of card)
-      const imgX = x + 3;
-      const imgY = y + 3;
-      const imgW = 24;
-      const imgH = 32;
+      // Centered 3:4 portrait thumbnail
+      const imgX = x + (cardW - imgW) / 2;
+      const imgY = y + 2;
 
       if (student.photoDataUrl) {
         try {
           const fmt = student.photoDataUrl.includes('image/png') ? 'PNG' : 'JPEG';
           doc.addImage(student.photoDataUrl, fmt, imgX, imgY, imgW, imgH, undefined, 'FAST');
+          doc.setDrawColor(226, 232, 240);
+          doc.rect(imgX, imgY, imgW, imgH, 'S');
         } catch {
           doc.setFillColor(241, 245, 249);
           doc.rect(imgX, imgY, imgW, imgH, 'F');
@@ -82,55 +89,48 @@ export async function exportClassPhotoDirectoryPdf(
       } else {
         doc.setFillColor(241, 245, 249);
         doc.rect(imgX, imgY, imgW, imgH, 'F');
+        doc.setDrawColor(226, 232, 240);
+        doc.rect(imgX, imgY, imgW, imgH, 'S');
         doc.setTextColor(148, 163, 184);
         doc.setFont('helvetica', 'bold');
-        doc.setFontSize(11);
+        doc.setFontSize(10);
         const initials = `${student.firstName.charAt(0)}${student.lastName.charAt(0)}`.toUpperCase();
-        doc.text(initials || '—', imgX + imgW / 2, imgY + imgH / 2 + 1.5, { align: 'center' });
+        doc.text(initials || '—', imgX + imgW / 2, imgY + imgH / 2 + 1.2, { align: 'center' });
       }
 
-      // Text details
-      const tx = imgX + imgW + 3;
-      const maxTextW = cardW - imgW - 9;
+      // Centered Name + Compact Class/ID under photo
+      const centerX = x + cardW / 2;
+      const maxTextW = cardW - 2.6;
+      const fullName = `${student.firstName} ${student.lastName}`.trim() || '—';
 
       doc.setTextColor(15, 23, 42);
       doc.setFont('helvetica', 'bold');
-      doc.setFontSize(9.5);
-      const firstLines = doc.splitTextToSize(student.firstName || '—', maxTextW);
-      doc.text(firstLines[0] || '', tx, y + 8);
-      const lastLines = doc.splitTextToSize(student.lastName || '', maxTextW);
-      doc.text(lastLines[0] || '', tx, y + 13);
+      doc.setFontSize(rows === 7 ? 7 : 7.5);
+      const nameLine = doc.splitTextToSize(fullName, maxTextW)[0] || fullName;
+      doc.text(nameLine, centerX, imgY + imgH + (rows === 7 ? 3.8 : 4.4), { align: 'center' });
 
-      doc.setTextColor(71, 85, 105);
-      doc.setFont('helvetica', 'normal');
-      doc.setFontSize(8);
-      doc.text(`Klass: ${student.className || '—'}`, tx, y + 20);
-      doc.text(`ID: ${student.id}`, tx, y + 25);
-      doc.text(`Skåp: ${student.lockerNumber || '—'}`, tx, y + 30);
-
-      // Footer strip on card
-      doc.setDrawColor(241, 245, 249);
-      doc.line(x + 3, y + 40, x + cardW - 3, y + 40);
-
-      doc.setFontSize(7.5);
       doc.setTextColor(100, 116, 139);
-      const photoTxt = student.photoDataUrl ? 'Foto OK' : 'Saknar foto';
-      const recTxt = student.receiptStatus === 'kvitterad' ? 'Kvitterad' : 'Ej kvitterad';
-      doc.text(`${photoTxt}  ·  ${recTxt}`, x + 3, y + 46);
-      if (student.email) {
-        const emailLine = doc.splitTextToSize(student.email, cardW - 6)[0] || '';
-        doc.text(emailLine, x + 3, y + 51.5);
-      }
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(rows === 7 ? 6 : 6.4);
+      const subText = student.lockerNumber
+        ? `${student.className || '—'} · ${student.id} · ${student.lockerNumber}`
+        : `${student.className || '—'} · ${student.id}`;
+      const subLine = doc.splitTextToSize(subText, maxTextW)[0] || subText;
+      doc.text(subLine, centerX, imgY + imgH + (rows === 7 ? 7.2 : 8.2), { align: 'center' });
     });
 
     // Bottom page footer
     doc.setTextColor(148, 163, 184);
-    doc.setFontSize(8);
-    doc.text('Skolkortet — Lokalt elevregister', marginX, pageH - 8);
+    doc.setFontSize(7.5);
+    doc.text(
+      `Skolkortet — Lärarutskrift (${perPage} elever/A4)`,
+      marginX,
+      pageH - 4.8
+    );
   }
 
   const stamp = new Date().toISOString().slice(0, 10);
-  doc.save(`elevkatalog_${stamp}.pdf`);
+  doc.save(`klassfotokatalog_a4_${stamp}.pdf`);
 }
 
 export async function exportLockerReportPdf(

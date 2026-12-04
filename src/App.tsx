@@ -35,7 +35,13 @@ import {
   getAppSettings,
   getCardTemplate,
   getSavedDirectoryHandle,
+  hasAppliedNeptuniCardDesign,
+  hasMigratedUtbIds,
+  hasSeededFortyStudents,
   hasSeededNeptuni,
+  markAppliedNeptuniCardDesign,
+  markMigratedUtbIds,
+  markSeededFortyStudents,
   markSeededNeptuni,
   putStudent,
   putStudentsBatch,
@@ -48,7 +54,7 @@ import {
   syncAllPhotosToLocalFolder,
   writeDataUrlToLocalFolder,
 } from './lib/photoFolder';
-import { buildSampleStudents } from './lib/sampleData';
+import { buildSampleStudents, LEGACY_TO_UTB_ID_MAP } from './lib/sampleData';
 import { RegistryView } from './components/RegistryView';
 import { PhotoStudioView } from './components/PhotoStudioView';
 import { IdCardsView } from './components/IdCardsView';
@@ -57,6 +63,7 @@ import { ImportStorageView } from './components/ImportStorageView';
 import { StudentDrawerModal } from './components/StudentDrawerModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { IdCardPreview } from './components/IdCardPreview';
+import { LightboxOriginRect, PhotoLightboxModal } from './components/PhotoLightboxModal';
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Users }[] = [
   { id: 'registry', label: 'Elevregister', icon: Users },
@@ -106,6 +113,11 @@ export default function App() {
     null
   );
   const [receiptStudent, setReceiptStudent] = useState<Student | null>(null);
+  const [photoLightbox, setPhotoLightbox] = useState<{
+    studentId: string;
+    list: Student[];
+    originRect: LightboxOriginRect | null;
+  } | null>(null);
   const [printBatch, setPrintBatch] = useState<Student[]>([]);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
@@ -120,14 +132,25 @@ export default function App() {
   const loadAllFromDb = useCallback(async () => {
     setLoading(true);
     try {
-      const [loadedStudents, loadedTpl, loadedSettings, savedHandle, alreadySeeded] =
-        await Promise.all([
-          getAllStudents(),
-          getCardTemplate(),
-          getAppSettings(),
-          getSavedDirectoryHandle(),
-          hasSeededNeptuni(),
-        ]);
+      const [
+        loadedStudents,
+        loadedTpl,
+        loadedSettings,
+        savedHandle,
+        alreadySeeded,
+        appliedNeptuniDesign,
+        migratedUtbIds,
+        seededForty,
+      ] = await Promise.all([
+        getAllStudents(),
+        getCardTemplate(),
+        getAppSettings(),
+        getSavedDirectoryHandle(),
+        hasSeededNeptuni(),
+        hasAppliedNeptuniCardDesign(),
+        hasMigratedUtbIds(),
+        hasSeededFortyStudents(),
+      ]);
 
       let finalStudents = loadedStudents;
       let finalTemplate = loadedTpl;
@@ -147,26 +170,73 @@ export default function App() {
         });
         await putStudentsBatch(mergedSamples);
         finalStudents = await getAllStudents();
-
-        let tplChanged = false;
-        if (
-          !finalTemplate.schoolName ||
-          finalTemplate.schoolName === 'Nordiska Gymnasiet'
-        ) {
-          finalTemplate = { ...finalTemplate, schoolName: 'Neptunigymnasium' };
-          tplChanged = true;
-        }
-        if (!finalTemplate.logoDataUrl) {
-          finalTemplate = {
-            ...finalTemplate,
-            logoDataUrl: DEFAULT_CARD_TEMPLATE.logoDataUrl,
-          };
-          tplChanged = true;
-        }
-        if (tplChanged) {
-          await saveCardTemplate(finalTemplate);
-        }
         await markSeededNeptuni();
+        await markMigratedUtbIds();
+        await markSeededFortyStudents();
+      } else {
+        if (!migratedUtbIds) {
+          const legacyIdsPresent = finalStudents.filter((s) =>
+            Boolean(LEGACY_TO_UTB_ID_MAP[s.id])
+          );
+          if (legacyIdsPresent.length > 0) {
+            const upgraded: Student[] = legacyIdsPresent.map((s) => {
+              const nextId = LEGACY_TO_UTB_ID_MAP[s.id];
+              return {
+                ...s,
+                id: nextId,
+                photoFilename: s.photoDataUrl ? `${nextId}.jpg` : s.photoFilename,
+              };
+            });
+            await putStudentsBatch(upgraded);
+            for (const oldStudent of legacyIdsPresent) {
+              await deleteStudent(oldStudent.id);
+            }
+            finalStudents = await getAllStudents();
+          }
+          await markMigratedUtbIds();
+        }
+
+        if (!seededForty && finalStudents.length > 0) {
+          const samples = await buildSampleStudents();
+          const existingMap = new Map(finalStudents.map((s) => [s.id, s]));
+          const toUpsert: Student[] = [];
+          for (const sample of samples) {
+            const existing = existingMap.get(sample.id);
+            if (!existing) {
+              toUpsert.push(sample);
+            } else if (!existing.photoDataUrl && sample.photoDataUrl) {
+              toUpsert.push({
+                ...existing,
+                photoDataUrl: sample.photoDataUrl,
+                photoFilename: existing.photoFilename || sample.photoFilename,
+                photoUpdatedAt: sample.photoUpdatedAt,
+              });
+            }
+          }
+          if (toUpsert.length > 0) {
+            await putStudentsBatch(toUpsert);
+            finalStudents = await getAllStudents();
+          }
+          await markSeededFortyStudents();
+        }
+      }
+
+      if (!appliedNeptuniDesign) {
+        finalTemplate = {
+          ...finalTemplate,
+          schoolName: 'Malmö Neptunigymnasium',
+          subtitle: 'Läsår 2026/2027',
+          cardStyle: 'neptuni_light',
+          primaryColor: '#006837',
+          accentColor: '#8BB8E8',
+          logoDataUrl: finalTemplate.logoDataUrl || DEFAULT_CARD_TEMPLATE.logoDataUrl,
+          footerText: DEFAULT_CARD_TEMPLATE.footerText,
+        };
+        await saveCardTemplate(finalTemplate);
+        await markAppliedNeptuniCardDesign();
+      } else if (finalTemplate.subtitle === 'Elevlegitimation · Läsår 2026/2027') {
+        finalTemplate = { ...finalTemplate, subtitle: 'Läsår 2026/2027' };
+        await saveCardTemplate(finalTemplate);
       }
 
       setStudents(finalStudents);
@@ -438,21 +508,23 @@ export default function App() {
       await putStudentsBatch(samples);
       setStudents(await getAllStudents());
       if (
-        template.schoolName !== 'Neptunigymnasium' ||
+        template.schoolName !== 'Malmö Neptunigymnasium' ||
         !template.logoDataUrl
       ) {
         const updatedTpl = {
           ...template,
-          schoolName: 'Neptunigymnasium',
+          schoolName: 'Malmö Neptunigymnasium',
           logoDataUrl: template.logoDataUrl || DEFAULT_CARD_TEMPLATE.logoDataUrl,
         };
         setTemplate(updatedTpl);
         await saveCardTemplate(updatedTpl);
       }
       await markSeededNeptuni();
+      await markMigratedUtbIds();
+      await markSeededFortyStudents();
       notify(
         'success',
-        `Neptunigymnasium laddat: ${samples.length} testelever i 4 klasser (NA24A, TE24B, SA23A, EK24A).`
+        `Malmö Neptunigymnasium laddat: ${samples.length} elever i 4 klasser (10 per klass, 9 med foto och 1 utan).`
       );
     } catch {
       notify('error', 'Kunde inte ladda exempeldata.');
@@ -634,6 +706,18 @@ export default function App() {
                 loading={loading}
                 onAddStudent={() => setDrawerStudent({ student: null, isNew: true })}
                 onEditStudent={(student) => setDrawerStudent({ student, isNew: false })}
+                onZoomPhoto={(studentId, visibleList, rect) =>
+                  setPhotoLightbox({
+                    studentId,
+                    list: visibleList,
+                    originRect: {
+                      top: rect.top,
+                      left: rect.left,
+                      width: rect.width,
+                      height: rect.height,
+                    },
+                  })
+                }
                 onOpenPhotoStudio={(id) => {
                   setFocusedStudentId(id);
                   setActiveNav('photo');
@@ -723,6 +807,39 @@ export default function App() {
               setActiveNav('cards');
             }}
             onOpenReceipt={(student) => setReceiptStudent(student)}
+            onZoomPhoto={(studentId, rect) =>
+              setPhotoLightbox({
+                studentId,
+                list: students,
+                originRect: {
+                  top: rect.top,
+                  left: rect.left,
+                  width: rect.width,
+                  height: rect.height,
+                },
+              })
+            }
+          />
+        )}
+
+        {photoLightbox && (
+          <PhotoLightboxModal
+            students={photoLightbox.list}
+            activeStudentId={photoLightbox.studentId}
+            originRect={photoLightbox.originRect}
+            onSelectStudent={(nextId) =>
+              setPhotoLightbox((prev) => (prev ? { ...prev, studentId: nextId, originRect: null } : null))
+            }
+            onClose={() => setPhotoLightbox(null)}
+            onOpenDetails={(student) => setDrawerStudent({ student, isNew: false })}
+            onOpenPhotoStudio={(id) => {
+              setFocusedStudentId(id);
+              setActiveNav('photo');
+            }}
+            onOpenCards={(id) => {
+              setFocusedStudentId(id);
+              setActiveNav('cards');
+            }}
           />
         )}
 

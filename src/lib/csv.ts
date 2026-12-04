@@ -169,9 +169,9 @@ export function downloadSampleCsvTemplate(): void {
     '\uFEFF' +
     [
       'ElevID;Förnamn;Efternamn;Klass;E-post;Personkod;Giltig t.o.m.;Skåpnummer;PIN-kod',
-      '1021;Maja;Lindqvist;NA24A;maja.lindqvist@skola.se;080412;2027-06-15;A-101;4829',
-      '1022;Oscar;Bergström;NA24A;oscar.bergstrom@skola.se;080923;2027-06-15;A-102;7315',
-      '1023;Nora;Sjöberg;TE24B;nora.sjoberg@skola.se;081104;2027-06-15;B-204;2940',
+      'UTBMLT;Maja;Lindqvist;NA24A;maja.lindqvist@neptunigymnasium.se;080412;2027-06-15;A-101;4829',
+      'UTBOBM;Oscar;Bergström;NA24A;oscar.bergstrom@neptunigymnasium.se;080923;2027-06-15;A-102;7315',
+      'UTBNSG;Nora;Sjöberg;TE24B;nora.sjoberg@neptunigymnasium.se;081104;2027-06-15;B-204;2940',
     ].join('\r\n');
   const blob = new Blob([csv], { type: 'text/csv;charset=utf-8' });
   triggerBlobDownload(blob, 'elevregister_mall.csv');

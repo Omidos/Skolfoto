@@ -2,6 +2,7 @@ export type ReceiptStatus = 'ej_kvitterad' | 'kvitterad';
 export type ReceiptMethod = 'signatur' | 'foto';
 export type CardCodeType = 'qr' | 'barcode' | 'none';
 export type CardCodeField = 'id' | 'personalCode' | 'lockerNumber';
+export type CardLayoutStyle = 'neptuni_light' | 'classic_band';
 export type NavSection = 'registry' | 'photo' | 'cards' | 'lockers' | 'storage';
 
 export interface Student {
@@ -30,6 +31,7 @@ export interface Student {
 export interface CardTemplate {
   schoolName: string;
   subtitle: string;
+  cardStyle: CardLayoutStyle;
   primaryColor: string;
   accentColor: string;
   logoDataUrl?: string;
@@ -50,17 +52,18 @@ export interface AppSettings {
 }
 
 export const DEFAULT_CARD_TEMPLATE: CardTemplate = {
-  schoolName: 'Neptunigymnasium',
-  subtitle: 'Elevlegitimation · Läsår 2026/2027',
-  primaryColor: '#1B365D',
-  accentColor: '#3B6BA5',
+  schoolName: 'Malmö Neptunigymnasium',
+  subtitle: 'Läsår 2026/2027',
+  cardStyle: 'neptuni_light',
+  primaryColor: '#006837',
+  accentColor: '#8BB8E8',
   logoDataUrl: '/assets/aistudio/images_dbc3b460.jpeg',
   codeType: 'qr',
   codeField: 'id',
   showClass: true,
   showValidUntil: true,
   showLocker: false,
-  footerText: 'Kortet är personligt och tillhör skolan. Upphittat kort lämnas till expeditionen.',
+  footerText: 'Malmö Neptunigymnasium · Citadellsvägen 7, 211 18 Malmö · Upphittat kort lämnas till expeditionen.',
   bleedPreview: true,
 };
 
@@ -116,4 +119,40 @@ export function generateRandomPin(length = 4): string {
     pin += Math.floor(Math.random() * 10).toString();
   }
   return pin;
+}
+
+function normalizeAsciiLetters(input: string): string {
+  return input
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-zA-Z]/g, '')
+    .toUpperCase();
+}
+
+export function generateUtbStudentId(
+  firstName: string,
+  lastName: string,
+  existingIds: string[] = []
+): string {
+  const f = normalizeAsciiLetters(firstName);
+  const l = normalizeAsciiLetters(lastName);
+  const firstInitial = f.charAt(0) || 'X';
+  const lastFirst = l.charAt(0) || 'X';
+  const lastEnd = l.length > 1 ? l.charAt(l.length - 1) : l.charAt(0) || 'X';
+
+  const base = `UTB${firstInitial}${lastFirst}${lastEnd}`;
+  const existingSet = new Set(existingIds.map((id) => id.toUpperCase()));
+  if (!existingSet.has(base)) return base;
+
+  // Try second character of last name before appending a digit
+  if (l.length > 2) {
+    const alt = `UTB${firstInitial}${lastFirst}${l.charAt(1)}`;
+    if (!existingSet.has(alt)) return alt;
+  }
+
+  let n = 2;
+  while (existingSet.has(`${base}${n}`)) {
+    n++;
+  }
+  return `${base}${n}`;
 }

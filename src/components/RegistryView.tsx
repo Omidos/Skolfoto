@@ -28,6 +28,7 @@ interface RegistryViewProps {
   loading: boolean;
   onAddStudent: () => void;
   onEditStudent: (student: Student) => void;
+  onZoomPhoto: (studentId: string, visibleList: Student[], rect: DOMRect) => void;
   onOpenPhotoStudio: (studentId: string) => void;
   onOpenCards: (studentId: string) => void;
   onOpenReceipt: (student: Student) => void;
@@ -42,6 +43,7 @@ export function RegistryView({
   loading,
   onAddStudent,
   onEditStudent,
+  onZoomPhoto,
   onOpenPhotoStudio,
   onOpenCards,
   onOpenReceipt,
@@ -52,7 +54,7 @@ export function RegistryView({
   const [search, setSearch] = useState('');
   const [classFilter, setClassFilter] = useState('ALL');
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
-  const [viewMode, setViewMode] = useState<ViewMode>('table');
+  const [viewMode, setViewMode] = useState<ViewMode>('grid');
   const [exportingPdf, setExportingPdf] = useState(false);
   const [loadingSample, setLoadingSample] = useState(false);
 
@@ -167,8 +169,8 @@ export function RegistryView({
           >
             <Sparkles className="w-4 h-4 text-[#1B365D]" />
             {loadingSample
-              ? 'Laddar Neptunigymnasium...'
-              : 'Ladda Neptunigymnasium (24 elever · 4 klasser)'}
+              ? 'Laddar Malmö Neptunigymnasium...'
+              : 'Ladda Neptunigymnasium (40 elever · 4 klasser)'}
           </button>
           <button
             type="button"
@@ -328,10 +330,11 @@ export function RegistryView({
             type="button"
             disabled={exportingPdf || filtered.length === 0}
             onClick={handleExportPdf}
+            title="Exportera klassfotokatalog på A4 (upp till 30 elever per sida)"
             className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
           >
             <FileDown className="w-3.5 h-3.5" />
-            {exportingPdf ? 'Skapar PDF...' : 'Exportera PDF'}
+            {exportingPdf ? 'Skapar PDF...' : 'A4-PDF (Lärare)'}
           </button>
 
           <button
@@ -407,7 +410,23 @@ export function RegistryView({
                     >
                       <td className="py-2.5 pl-4 pr-3">
                         <div className="flex items-center gap-3">
-                          <div className="w-8 h-10 rounded overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onZoomPhoto(
+                                s.id,
+                                filtered,
+                                e.currentTarget.getBoundingClientRect()
+                              );
+                            }}
+                            title={
+                              s.photoDataUrl
+                                ? `Zooma in foto på ${s.firstName} ${s.lastName}`
+                                : `Visa / lägg till foto för ${s.firstName} ${s.lastName}`
+                            }
+                            className="apple-tv-thumb cursor-zoom-in w-8 h-10 rounded overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#1B365D]/40"
+                          >
                             {s.photoDataUrl ? (
                               <img
                                 src={s.photoDataUrl}
@@ -420,11 +439,18 @@ export function RegistryView({
                                 {initials}
                               </span>
                             )}
-                          </div>
+                          </button>
                           <div className="min-w-0">
-                            <div className="font-medium text-slate-900 truncate">
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                onEditStudent(s);
+                              }}
+                              className="font-medium text-slate-900 hover:text-[#1B365D] hover:underline truncate block text-left"
+                            >
                               {s.firstName} {s.lastName}
-                            </div>
+                            </button>
                             <div className="text-xs text-slate-500 truncate">
                               {s.email || 'Ingen e-post angiven'}
                             </div>
@@ -510,103 +536,117 @@ export function RegistryView({
           </div>
         </div>
       ) : (
-        /* Class Photo Gallery Grid */
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
-          {filtered.map((s) => {
-            const initials =
-              `${s.firstName.charAt(0)}${s.lastName.charAt(0)}`.toUpperCase() || 'EL';
-            return (
-              <div
-                key={s.id}
-                onClick={() => onEditStudent(s)}
-                className="bg-white border border-slate-200 hover:border-slate-300 rounded-lg overflow-hidden transition-colors cursor-pointer flex flex-col"
-              >
-                <div className="aspect-[3/4] bg-slate-100 relative overflow-hidden flex items-center justify-center">
-                  {s.photoDataUrl ? (
-                    <img
-                      src={s.photoDataUrl}
-                      alt={`${s.firstName} ${s.lastName}`}
-                      referrerPolicy="no-referrer"
-                      className="w-full h-full object-cover"
-                    />
-                  ) : (
-                    <div className="text-center px-4">
-                      <div className="font-display font-bold text-3xl text-slate-300">
-                        {initials}
-                      </div>
-                      <div className="text-xs text-slate-400 mt-1">Saknar elevfoto</div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="p-3.5 flex-1 flex flex-col justify-between gap-3">
-                  <div>
-                    <div className="font-display font-semibold text-sm text-slate-900 truncate">
-                      {s.firstName} {s.lastName}
-                    </div>
-                    <div className="text-xs text-slate-500 mt-0.5 flex items-center gap-1.5 flex-wrap">
-                      <span className="font-medium text-slate-700">{s.className || '—'}</span>
-                      <span aria-hidden="true">·</span>
-                      <span className="font-mono tabular-nums">ID {s.id}</span>
-                      {s.lockerNumber && (
-                        <>
-                          <span aria-hidden="true">·</span>
-                          <span className="font-mono tabular-nums">Skåp {s.lockerNumber}</span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div
-                    className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2"
-                    onClick={(e) => e.stopPropagation()}
+        /* Compact Teacher-Friendly Class Photo Sheet Grid */
+        <div className="bg-white border border-slate-200 rounded-lg p-3.5">
+          <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 lg:grid-cols-6 xl:grid-cols-8 gap-2.5">
+            {filtered.map((s) => {
+              const initials =
+                `${s.firstName.charAt(0)}${s.lastName.charAt(0)}`.toUpperCase() || 'EL';
+              return (
+                <div
+                  key={s.id}
+                  className="bg-white border border-slate-200 hover:border-slate-300 rounded-md p-2 transition-colors flex flex-col"
+                >
+                  <button
+                    type="button"
+                    onClick={(e) =>
+                      onZoomPhoto(s.id, filtered, e.currentTarget.getBoundingClientRect())
+                    }
+                    title={
+                      s.photoDataUrl
+                        ? `Klicka för att zooma in foto på ${s.firstName} ${s.lastName}`
+                        : `Saknar foto — klicka för att visa eller fotografera`
+                    }
+                    className="apple-tv-thumb cursor-zoom-in aspect-[3/4] w-full rounded bg-slate-100 relative overflow-hidden flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#1B365D]/40"
                   >
+                    {s.photoDataUrl ? (
+                      <img
+                        src={s.photoDataUrl}
+                        alt={`${s.firstName} ${s.lastName}`}
+                        referrerPolicy="no-referrer"
+                        className="w-full h-full object-cover block"
+                      />
+                    ) : (
+                      <div className="text-center px-1.5">
+                        <div className="font-display font-bold text-lg text-slate-300 leading-none">
+                          {initials}
+                        </div>
+                        <div className="text-[10px] text-amber-700/80 font-medium mt-1">
+                          Saknar foto
+                        </div>
+                      </div>
+                    )}
+                  </button>
+
+                  <div className="pt-1.5 flex-1 flex flex-col justify-between gap-1.5">
                     <button
                       type="button"
-                      onClick={() => onOpenPhotoStudio(s.id)}
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#1B365D] hover:underline whitespace-nowrap"
+                      onClick={() => onEditStudent(s)}
+                      title={`Öppna elevkort för ${s.firstName} ${s.lastName}`}
+                      className="min-w-0 text-left group/name focus:outline-none"
                     >
-                      <Camera className="w-3.5 h-3.5" />
-                      {s.photoDataUrl ? 'Byt foto' : 'Fotografera'}
+                      <div className="font-display font-semibold text-xs text-slate-900 group-hover/name:text-[#1B365D] group-hover/name:underline truncate leading-snug">
+                        {s.firstName} {s.lastName}
+                      </div>
+                      <div className="text-[11px] text-slate-500 mt-0.5 flex items-center gap-1 truncate">
+                        <span className="font-medium text-slate-700">{s.className || '—'}</span>
+                        <span aria-hidden="true">·</span>
+                        <span className="font-mono tabular-nums truncate">{s.id}</span>
+                      </div>
                     </button>
-                    <div className="flex items-center gap-2">
+
+                    <div className="pt-1.5 border-t border-slate-100 flex items-center justify-between gap-1">
                       <button
                         type="button"
-                        onClick={() => onOpenCards(s.id)}
-                        className="text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
+                        onClick={() => onOpenPhotoStudio(s.id)}
+                        title={s.photoDataUrl ? 'Byt foto' : 'Fotografera elev'}
+                        className={`inline-flex items-center gap-1 text-[11px] font-medium hover:underline whitespace-nowrap ${
+                          s.photoDataUrl ? 'text-[#1B365D]' : 'text-amber-700'
+                        }`}
                       >
-                        ID-kort
+                        <Camera className="w-3 h-3 shrink-0" />
+                        {s.photoDataUrl ? 'Foto' : 'Ta foto'}
                       </button>
-                      <span className="text-slate-300" aria-hidden="true">
-                        /
-                      </span>
-                      <button
-                        type="button"
-                        onClick={() => onOpenReceipt(s)}
-                        className="text-xs font-medium text-slate-600 hover:text-slate-900 whitespace-nowrap"
-                      >
-                        Kvittens
-                      </button>
+                      <div className="flex items-center gap-0.5">
+                        <button
+                          type="button"
+                          onClick={() => onOpenCards(s.id)}
+                          title="ID-kort & utskrift"
+                          className="p-1 rounded text-slate-400 hover:text-[#1B365D] hover:bg-slate-100 transition-colors"
+                        >
+                          <CreditCard className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => onOpenReceipt(s)}
+                          title="Skåp & kvittens"
+                          className="p-1 rounded text-slate-400 hover:text-[#1B365D] hover:bg-slate-100 transition-colors"
+                        >
+                          <KeyRound className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
                     </div>
                   </div>
                 </div>
-              </div>
-            );
-          })}
+              );
+            })}
+          </div>
         </div>
       )}
 
       {/* Subtle Bottom Action Hint for PDF */}
       {filtered.length > 0 && (
-        <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
-          <span>Klicka på en elevrad för att redigera uppgifter, skåp eller foto.</span>
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500 pt-1">
+          <span>
+            Klicka på en bild för att zooma in, eller på elevens namn för att öppna elevkortet.
+          </span>
           <button
             type="button"
             onClick={handleExportPdf}
             className="inline-flex items-center gap-1 text-slate-600 hover:text-[#1B365D] font-medium"
           >
             <Download className="w-3.5 h-3.5" />
-            Ladda ner visad klass som PDF-katalog
+            Skriv ut / ladda ner visad klass som A4-fotokatalog (upp till 30 elever/ark)
           </button>
         </div>
       )}

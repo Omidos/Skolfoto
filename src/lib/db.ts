@@ -154,6 +154,60 @@ export async function markSeededNeptuni(): Promise<void> {
   await txDone(tx);
 }
 
+export async function hasAppliedNeptuniCardDesign(): Promise<boolean> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readonly');
+  const record = await reqToPromise(
+    tx.objectStore(STORE_SETTINGS).get('neptuniCardDesignV3') as IDBRequest<
+      { key: string; value: boolean } | undefined
+    >
+  );
+  return Boolean(record?.value);
+}
+
+export async function markAppliedNeptuniCardDesign(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+  tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniCardDesignV3', value: true });
+  await txDone(tx);
+}
+
+export async function hasMigratedUtbIds(): Promise<boolean> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readonly');
+  const record = await reqToPromise(
+    tx.objectStore(STORE_SETTINGS).get('neptuniUtbIdsV4') as IDBRequest<
+      { key: string; value: boolean } | undefined
+    >
+  );
+  return Boolean(record?.value);
+}
+
+export async function markMigratedUtbIds(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+  tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniUtbIdsV4', value: true });
+  await txDone(tx);
+}
+
+export async function hasSeededFortyStudents(): Promise<boolean> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readonly');
+  const record = await reqToPromise(
+    tx.objectStore(STORE_SETTINGS).get('neptuniFortyStudentsV6') as IDBRequest<
+      { key: string; value: boolean } | undefined
+    >
+  );
+  return Boolean(record?.value);
+}
+
+export async function markSeededFortyStudents(): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_SETTINGS, 'readwrite');
+  tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniFortyStudentsV6', value: true });
+  await txDone(tx);
+}
+
 export async function saveDirectoryHandle(handle: FileSystemDirectoryHandle): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(STORE_HANDLES, 'readwrite');

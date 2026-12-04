@@ -13,7 +13,7 @@ import {
   Unlink,
   Upload,
 } from 'lucide-react';
-import { AppSettings, Student } from '../types';
+import { AppSettings, generateUtbStudentId, Student } from '../types';
 import {
   downloadSampleCsvTemplate,
   guessColumnMapping,
@@ -129,7 +129,9 @@ export function ImportStorageView({
       const defaultValid = `${new Date().getFullYear() + 1}-06-15`;
       const built: Student[] = [];
 
-      parsedCsv.rows.forEach((row, index) => {
+      const usedIds = students.map((s) => s.id);
+
+      parsedCsv.rows.forEach((row) => {
         const record: Partial<Student> = {};
         let fullNameRaw = '';
 
@@ -154,8 +156,9 @@ export function ImportStorageView({
         if (!firstName && !lastName) return;
 
         const id =
-          (record.id || '').trim() ||
-          `IMP${String(Date.now()).slice(-4)}${String(index + 1).padStart(3, '0')}`;
+          (record.id || '').trim().toUpperCase() ||
+          generateUtbStudentId(firstName, lastName, usedIds);
+        usedIds.push(id);
 
         built.push({
           id,
