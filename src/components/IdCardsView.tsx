@@ -363,6 +363,22 @@ export function IdCardsView({
               Inkludera färdiga 300 DPI kortbilder (PNG) i ZIP
             </label>
           </div>
+
+          {/* Direct Print Guide without Legacy Card Software */}
+          <div className="pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
+            <div className="font-semibold text-slate-800">
+              Direktutskrift utan externt ID-kortsprogram (Magicard Prima 4)
+            </div>
+            <p className="leading-relaxed">
+              Klicka på <strong className="text-slate-800">Skriv ut direkt (CR80 Prima 4)</strong>{' '}
+              för att skriva direkt till Windows-drivrutinen. Kontrollera i utskriftsdialogen:{' '}
+              <span className="font-mono text-[11px] text-slate-800">
+                Papper: CR80 (85,6×54 mm) · Marginaler: Inga · Skala: 100% · Bakgrundsgrafik: På
+              </span>
+              . Du kan även spara som <strong>CR80 PDF</strong> och skriva ut direkt i 100% skala
+              om webbläsarens dialog behöver förbikopplas.
+            </p>
+          </div>
         </div>
       </div>
 
