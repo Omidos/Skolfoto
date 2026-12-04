@@ -8,17 +8,20 @@ Programmet är utformat för snabb administration vid terminsstart: importera el
 
 ## Skärmdumpar
 
-### Elevregister — Sökning, klassfilter & skåpstatus
-![Elevregister med sökning, klassfilter och saknar skåp-filter](docs/screenshots/elevregister.jpg)
+### Elevregister — Kompakt fotogalleri (standardvy), filter & A4-PDF
+![Elevregister med kompakt fotogalleri som standardvy, klassfilter och enkel sammanfattningsrad](docs/screenshots/elevregister.jpg)
+
+### Apple TV-inspirerad bildzoom (Lightbox)
+![Inzoomat elevfoto med Apple TV-inspirerad ljuseffekt, bläddring och snabbknappar](docs/screenshots/bildzoom-appletv.jpg)
 
 ### Fotostudio — Direktfotografering via webbkamera
 ![Fotostudio med elevkö, 3:4-ansiktsguide och direktkamerafångst](docs/screenshots/fotostudio.jpg)
 
-### ID-kort & Magicard Prima 4 — Liggande CR80-mall & direktutskrift
-![ID-kort i CR80-format med mallredigerare, QR/streckkod och Magicard Prima 4-utskrift](docs/screenshots/idkort-prima4.jpg)
+### ID-kort & Magicard Prima 4 — Malmö Neptunigymnasium CR80-design
+![Malmö Neptunigymnasium CR80 ID-kort med Malmö-logga, UTB-ID, streckkod och Magicard Prima 4-utskrift](docs/screenshots/idkort-prima4.jpg)
 
 ### Skåp, PIN-koder & Digital Kvittens
-![Kvittensmodal med skärmsignatur och fotokvittens](docs/screenshots/skap-kvittens.jpg)
+![Kompakt skåpvy och centrerad kvittenspopup med digital skärmsignatur](docs/screenshots/skap-kvittens.jpg)
 
 ---
 
@@ -26,7 +29,7 @@ Programmet är utformat för snabb administration vid terminsstart: importera el
 
 ### Elevregister, Kompakt Fotogalleri & A4-utskrift för lärare
 - **Snabbsökning & filtrering:** Sök i realtid på elevnamn, klass, elev-ID (`UTB...`), e-post eller skåpnummer. Filtrera på klass samt status (*Alla*, *Saknar foto*, *Saknar skåp*, *Ej kvitterad*, *Klara*).
-- **Tabellvy & Kompakt Fotogalleri:** Växla mellan kompakt tabellvy och ett överskådligt klassfotogalleri (6–8 passfoton per rad på datorskärm) så hela klassen syns direkt utan onödig skrollning.
+- **Kompakt Fotogalleri som standard & Tabellvy:** Elevregistret öppnas direkt i det kompakta fotogalleriet (6–8 passfoton per rad på datorskärm) med slimmad topp- och filterlist så elevbilderna syns direkt högst upp utan skrollning. Växla enkelt till tabellvy vid behov.
 - **Apple TV-inspirerad bildzoom (Lightbox):** Klicka på valfri elevbild (i fotogalleriet, tabellen eller elevkortet) för en mjuk fjädrande zoomeffekt från miniatyrbilden med 3D-lutning, ljusskimmer och piltangentsbläddring mellan klasskamraterna.
 - **Centrerad Elev-popup:** Klicka på elevens namn för att öppna hela elevkortet som en centrerad popup-modal med alla uppgifter, foto, skåp, PIN-generator och snabbknappar.
 - **UTB + initialer som Elev-ID:** Automatiskt förslag av 6-teckens Elev-ID enligt skolstandard (t.ex. `UTBAHG` för Astrid Holmberg) när nya elever skapas eller importeras utan ID.
@@ -81,6 +84,11 @@ Du behöver **inte** längre använda gamla, instabila ID-kortprogram (t.ex. äl
 ---
 
 ## Nyheter & Ändringslogg (Changelog)
+
+### v1.4 — Kompakt topp utan onödig skroll & Fotogalleri som standard
+- **Fotogalleri som standardvy:** Elevregistret startar nu direkt i det kompakta fotogalleriet så lärare och administratörer direkt ser elevernas foton.
+- **Slimmad topp- och filterlist:** De stora statistikrutorna ovanför listorna i *Elevregister* och *Skåp & Kvittenser* har ersatts med en tunn sammanfattningsrad direkt i verktygsfältet, vilket lyfter upp innehållet direkt i bild utan skrollning.
+- **Uppdaterade skärmdumpar:** Nya skärmdumpar för det kompakta fotogalleriet, Apple TV-bildzoomen, Malmö Neptunigymnasium-kortet och den centrerade kvittenspopupen.
 
 ### v1.3 — Apple TV-bildzoom, centrerad elev-popup, 40 elever & 1-sida A4 för lärare
 - **Apple TV-inspirerad bildzoom (Lightbox):** Klick på valfritt elevfoto öppnar nu en inzoomad popup som animeras mjukt ut från den klickade bilden, med 3D-lutning vid musrörelse, diskret ljusskimmer och piltangentsbläddring genom hela klassen.

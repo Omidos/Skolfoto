@@ -156,53 +156,25 @@ export function LockersView({
   }
 
   return (
-    <div className="space-y-5">
-      {/* KPI Strip */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Tilldelade skåp</div>
-          <div className="font-mono tabular-nums font-semibold text-2xl text-slate-900 mt-1">
-            {stats.assigned}
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Kvitterade av elev</div>
-          <div className="font-mono tabular-nums font-semibold text-2xl text-emerald-700 mt-1">
-            {stats.receipted}
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Ej kvitterade</div>
-          <div className="font-mono tabular-nums font-semibold text-2xl text-amber-700 mt-1">
-            {stats.unreceipted}
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Saknar skåpnummer</div>
-          <div className="font-mono tabular-nums font-semibold text-2xl text-slate-900 mt-1">
-            {stats.missing}
-          </div>
-        </div>
-      </div>
-
-      {/* Controls Bar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
-          <div className="relative flex-1 min-w-[200px] max-w-xs">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+    <div className="space-y-2.5">
+      {/* Compact Controls Bar + Inline Locker Summary */}
+      <div className="bg-white border border-slate-200 rounded-lg px-2.5 py-2 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <div className="relative flex-1 min-w-[160px] max-w-[230px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Sök elev, klass eller skåp..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-[#1B365D]"
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:border-[#1B365D]"
             />
           </div>
 
           <select
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-md text-slate-800"
+            className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md text-slate-800"
           >
             <option value="ALL">Alla klasser</option>
             {classes.map((c) => (
@@ -225,7 +197,7 @@ export function LockersView({
                 key={k}
                 type="button"
                 onClick={() => setStatusFilter(k)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                   statusFilter === k
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -235,37 +207,60 @@ export function LockersView({
               </button>
             ))}
           </div>
+
+          <div className="flex flex-wrap items-center gap-2 ml-auto shrink-0">
+            <button
+              type="button"
+              onClick={() => setRevealAllPins((v) => !v)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md whitespace-nowrap"
+            >
+              {revealAllPins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+              {revealAllPins ? 'Dölj PIN' : 'Visa PIN'}
+            </button>
+
+            <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none whitespace-nowrap">
+              <input
+                type="checkbox"
+                checked={includePinInPdf}
+                onChange={(e) => setIncludePinInPdf(e.target.checked)}
+                className="rounded border-slate-300 text-[#1B365D]"
+              />
+              PIN i PDF
+            </label>
+
+            <button
+              type="button"
+              disabled={filtered.length === 0}
+              onClick={handleExportReport}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-50 rounded-md whitespace-nowrap"
+            >
+              <FileDown className="w-3.5 h-3.5" />
+              Skåprapport PDF
+            </button>
+          </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3 shrink-0">
-          <button
-            type="button"
-            onClick={() => setRevealAllPins((v) => !v)}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md whitespace-nowrap"
-          >
-            {revealAllPins ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
-            {revealAllPins ? 'Dölj alla PIN' : 'Visa alla PIN'}
-          </button>
-
-          <label className="inline-flex items-center gap-1.5 text-xs text-slate-600 cursor-pointer select-none whitespace-nowrap">
-            <input
-              type="checkbox"
-              checked={includePinInPdf}
-              onChange={(e) => setIncludePinInPdf(e.target.checked)}
-              className="rounded border-slate-300 text-[#1B365D]"
-            />
-            PIN i PDF
-          </label>
-
-          <button
-            type="button"
-            disabled={filtered.length === 0}
-            onClick={handleExportReport}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-50 rounded-md whitespace-nowrap"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            Skåprapport PDF
-          </button>
+        {/* Single-Line Compact Locker Summary */}
+        <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
+          <span>
+            Tilldelade skåp:{' '}
+            <strong className="font-mono tabular-nums text-slate-800">{stats.assigned}</strong>
+          </span>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <span>
+            Kvitterade:{' '}
+            <strong className="font-mono tabular-nums text-emerald-700">{stats.receipted}</strong>
+          </span>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <span>
+            Ej kvitterade:{' '}
+            <strong className="font-mono tabular-nums text-amber-700">{stats.unreceipted}</strong>
+          </span>
+          <span className="text-slate-300" aria-hidden="true">·</span>
+          <span>
+            Saknar skåp:{' '}
+            <strong className="font-mono tabular-nums text-slate-800">{stats.missing}</strong>
+          </span>
         </div>
       </div>
 

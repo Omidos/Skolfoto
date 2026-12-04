@@ -562,7 +562,7 @@ export default function App() {
         >
           <div>
             {/* Brand Zone */}
-            <div className="h-16 px-5 border-b border-slate-200 flex items-center justify-between">
+            <div className="h-12 px-5 border-b border-slate-200 flex items-center justify-between">
               <button
                 type="button"
                 onClick={() => {
@@ -654,25 +654,20 @@ export default function App() {
 
         {/* Main Workspace Viewport */}
         <div className="flex-1 min-w-0 flex flex-col">
-          {/* Top Bar Contract: Context Title Left + 1-2 Single-Line Actions Right */}
-          <header className="sticky top-0 z-30 h-16 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-4 sm:px-6 flex items-center justify-between gap-4">
-            <div className="flex items-center gap-3 min-w-0">
+          {/* Compact Top Bar */}
+          <header className="sticky top-0 z-30 h-12 bg-white/95 backdrop-blur-xs border-b border-slate-200 px-3 sm:px-5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
               <button
                 type="button"
                 onClick={() => setMobileMenuOpen(true)}
                 aria-label="Öppna meny"
-                className="p-2 -ml-2 rounded-md text-slate-600 hover:bg-slate-100 lg:hidden"
+                className="p-1.5 -ml-1.5 rounded-md text-slate-600 hover:bg-slate-100 lg:hidden"
               >
                 <Menu className="w-5 h-5" />
               </button>
-              <div className="min-w-0">
-                <h1 className="font-display font-bold text-base sm:text-lg text-slate-900 truncate leading-tight">
-                  {SECTION_META[activeNav].title}
-                </h1>
-                <p className="hidden sm:block text-xs text-slate-500 truncate">
-                  {SECTION_META[activeNav].subtitle}
-                </p>
-              </div>
+              <h1 className="font-display font-bold text-base text-slate-900 truncate leading-tight">
+                {SECTION_META[activeNav].title}
+              </h1>
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
@@ -680,7 +675,7 @@ export default function App() {
                 <button
                   type="button"
                   onClick={() => setActiveNav('storage')}
-                  className="hidden sm:inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0"
+                  className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap shrink-0"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   Importera CSV
@@ -689,7 +684,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={() => setDrawerStudent({ student: null, isNew: true })}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] rounded-md transition-colors whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] rounded-md transition-colors whitespace-nowrap shrink-0"
               >
                 <Plus className="w-3.5 h-3.5" />
                 Ny elev
@@ -698,7 +693,7 @@ export default function App() {
           </header>
 
           {/* Main Content Area */}
-          <main className="flex-1 p-4 sm:p-6 max-w-[1440px] w-full mx-auto">
+          <main className="flex-1 px-3 py-3 sm:px-5 sm:py-3.5 max-w-[1440px] w-full mx-auto">
             {activeNav === 'registry' && (
               <RegistryView
                 students={students}

@@ -190,63 +190,19 @@ export function RegistryView({
   }
 
   return (
-    <div className="space-y-5">
-      {/* Compact Metric Strip (Single-Elevation, Zero Nested Cards) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 bg-white border border-slate-200 rounded-lg divide-y lg:divide-y-0 lg:divide-x divide-slate-200">
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Elever i registret</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono tabular-nums font-semibold text-2xl text-slate-900">
-              {stats.total}
-            </span>
-            <span className="text-xs text-slate-500">{classes.length} klasser</span>
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Fotograferade</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono tabular-nums font-semibold text-2xl text-slate-900">
-              {stats.withPhoto}
-            </span>
-            <span className="text-xs text-slate-500">
-              av {stats.total} ({Math.round((stats.withPhoto / Math.max(1, stats.total)) * 100)}%)
-            </span>
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Kvitterade skåp</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono tabular-nums font-semibold text-2xl text-slate-900">
-              {stats.receipted}
-            </span>
-            <span className="text-xs text-slate-500">
-              {stats.total - stats.receipted} ej kvitterade
-            </span>
-          </div>
-        </div>
-        <div className="px-5 py-3.5">
-          <div className="text-xs text-slate-500">Utskrivna ID-kort</div>
-          <div className="mt-1 flex items-baseline gap-2">
-            <span className="font-mono tabular-nums font-semibold text-2xl text-slate-900">
-              {stats.printed}
-            </span>
-            <span className="text-xs text-slate-500">CR80 Prima 4</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Filter & Actions Bar */}
-      <div className="bg-white border border-slate-200 rounded-lg p-3.5 flex flex-col xl:flex-row xl:items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2.5 flex-1">
+    <div className="space-y-2.5">
+      {/* Compact Filter & Actions Toolbar + Inline Stats */}
+      <div className="bg-white border border-slate-200 rounded-lg px-2.5 py-2 space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Search Input */}
-          <div className="relative flex-1 min-w-[220px] max-w-sm">
-            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+          <div className="relative flex-1 min-w-[160px] max-w-[240px]">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
             <input
               type="search"
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Sök elev, klass, ID eller skåp..."
-              className="w-full pl-9 pr-3 py-2 text-sm bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B365D]/20 focus:border-[#1B365D]"
+              placeholder="Sök elev, klass, ID, skåp..."
+              className="w-full pl-8 pr-2.5 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-md focus:bg-white focus:outline-none focus:ring-2 focus:ring-[#1B365D]/20 focus:border-[#1B365D]"
             />
           </div>
 
@@ -255,7 +211,7 @@ export function RegistryView({
             aria-label="Filtrera på klass"
             value={classFilter}
             onChange={(e) => setClassFilter(e.target.value)}
-            className="px-3 py-2 text-sm bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/20 focus:border-[#1B365D]"
+            className="px-2.5 py-1.5 text-xs bg-white border border-slate-200 rounded-md text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1B365D]/20 focus:border-[#1B365D]"
           >
             <option value="ALL">Alla klasser ({students.length})</option>
             {classes.map((cls) => {
@@ -283,7 +239,7 @@ export function RegistryView({
                 key={key}
                 type="button"
                 onClick={() => setStatusFilter(key)}
-                className={`px-2.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
+                className={`px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap shrink-0 ${
                   statusFilter === key
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-600 hover:text-slate-900'
@@ -293,85 +249,105 @@ export function RegistryView({
               </button>
             ))}
           </div>
-        </div>
 
-        {/* Right Controls: View Switch + Export */}
-        <div className="flex flex-wrap items-center gap-2 shrink-0">
-          <div className="flex items-center p-0.5 bg-slate-100 rounded-md border border-slate-200/70">
+          {/* Right Controls: View Switch + Export */}
+          <div className="flex items-center gap-1.5 ml-auto shrink-0">
+            <div className="flex items-center p-0.5 bg-slate-100 rounded-md border border-slate-200/70">
+              <button
+                type="button"
+                onClick={() => setViewMode('table')}
+                title="Tabellvy"
+                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  viewMode === 'table'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <List className="w-3.5 h-3.5" />
+                Tabell
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                title="Klassfotovy"
+                className={`inline-flex items-center gap-1 px-2 py-1 text-xs font-medium rounded transition-colors whitespace-nowrap ${
+                  viewMode === 'grid'
+                    ? 'bg-white text-slate-900 shadow-xs'
+                    : 'text-slate-600 hover:text-slate-900'
+                }`}
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                Galleri
+              </button>
+            </div>
+
             <button
               type="button"
-              onClick={() => setViewMode('table')}
-              title="Tabellvy"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
-                viewMode === 'table'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              disabled={exportingPdf || filtered.length === 0}
+              onClick={handleExportPdf}
+              title="Exportera klassfotokatalog på A4 (upp till 30 elever per sida)"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
-              <List className="w-3.5 h-3.5" />
-              Tabell
+              <FileDown className="w-3.5 h-3.5" />
+              {exportingPdf ? 'Skapar...' : 'A4-PDF'}
             </button>
+
             <button
               type="button"
-              onClick={() => setViewMode('grid')}
-              title="Klassfotovy"
-              className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded transition-colors whitespace-nowrap ${
-                viewMode === 'grid'
-                  ? 'bg-white text-slate-900 shadow-xs'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
+              disabled={filtered.length === 0}
+              onClick={() => {
+                downloadStudentsCsv(filtered);
+                onNotify('success', `CSV exporterad med ${filtered.length} elever.`);
+              }}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
             >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              Fotogalleri
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              CSV
             </button>
           </div>
-
-          <button
-            type="button"
-            disabled={exportingPdf || filtered.length === 0}
-            onClick={handleExportPdf}
-            title="Exportera klassfotokatalog på A4 (upp till 30 elever per sida)"
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
-          >
-            <FileDown className="w-3.5 h-3.5" />
-            {exportingPdf ? 'Skapar PDF...' : 'A4-PDF (Lärare)'}
-          </button>
-
-          <button
-            type="button"
-            disabled={filtered.length === 0}
-            onClick={() => {
-              downloadStudentsCsv(filtered);
-              onNotify('success', `CSV exporterad med ${filtered.length} elever.`);
-            }}
-            className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-50 rounded-md transition-colors whitespace-nowrap shrink-0"
-          >
-            <FileSpreadsheet className="w-3.5 h-3.5" />
-            CSV
-          </button>
         </div>
-      </div>
 
-      {/* Results meta line */}
-      <div className="flex items-center justify-between text-xs text-slate-500 px-0.5">
-        <span>
-          Visar <strong className="font-mono tabular-nums text-slate-800">{filtered.length}</strong>{' '}
-          av <span className="font-mono tabular-nums">{students.length}</span> elever
-          {classFilter !== 'ALL' ? ` · Klass ${classFilter}` : ''}
-        </span>
-        {(search || classFilter !== 'ALL' || statusFilter !== 'all') && (
-          <button
-            type="button"
-            onClick={() => {
-              setSearch('');
-              setClassFilter('ALL');
-              setStatusFilter('all');
-            }}
-            className="text-[#1B365D] hover:underline font-medium"
-          >
-            Rensa filter
-          </button>
-        )}
+        {/* Single-Line Compact Stats & Active Filter Strip */}
+        <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 text-[11px] text-slate-500">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-0.5">
+            <span>
+              Visar <strong className="font-mono tabular-nums text-slate-800">{filtered.length}</strong>{' '}
+              av <span className="font-mono tabular-nums">{stats.total}</span> elever ({classes.length}{' '}
+              klasser)
+            </span>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span>
+              Foto:{' '}
+              <strong className="font-mono tabular-nums text-slate-800">
+                {stats.withPhoto}/{stats.total}
+              </strong>{' '}
+              ({Math.round((stats.withPhoto / Math.max(1, stats.total)) * 100)}%)
+            </span>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span>
+              Kvitterade skåp:{' '}
+              <strong className="font-mono tabular-nums text-slate-800">{stats.receipted}</strong>
+            </span>
+            <span className="text-slate-300" aria-hidden="true">·</span>
+            <span>
+              Utskrivna kort:{' '}
+              <strong className="font-mono tabular-nums text-slate-800">{stats.printed}</strong>
+            </span>
+          </div>
+          {(search || classFilter !== 'ALL' || statusFilter !== 'all') && (
+            <button
+              type="button"
+              onClick={() => {
+                setSearch('');
+                setClassFilter('ALL');
+                setStatusFilter('all');
+              }}
+              className="text-[#1B365D] hover:underline font-medium"
+            >
+              Rensa filter
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Empty Search Result */}
