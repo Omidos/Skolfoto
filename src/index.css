@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-sans: "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+
+  --color-navy-950: #0E1F38;
+  --color-navy-900: #142847;
+  --color-navy-800: #1B365D;
+  --color-navy-700: #254675;
+  --color-navy-100: #E8EFF7;
+  --color-navy-50: #F2F6FB;
+}
+
+@layer base {
+  html, body {
+    font-family: var(--font-sans);
+    background-color: #F8FAFC;
+    color: #0F172A;
+  }
+
+  h1, h2, h3, h4, .font-display {
+    font-family: var(--font-display);
+  }
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Dedicated CR80 print rules for Magicard Prima 4 over-the-edge direct printing */
+@media print {
+  @page {
+    size: 85.6mm 54mm;
+    margin: 0mm;
+  }
+
+  html, body {
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  .no-print {
+    display: none !important;
+  }
+
+  .cr80-print-root {
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .cr80-print-page {
+    width: 85.6mm !important;
+    height: 54mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    page-break-after: always;
+    break-after: page;
+    position: relative;
+  }
+
+  .cr80-print-page:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}

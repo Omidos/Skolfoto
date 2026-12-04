@@ -1,0 +1,6 @@
+{
+  "name": "Skolkortet",
+  "description": "Lokalt elevregister med IndexedDB, CSV-import, kamerafotografering, CR80 ID-kort för Magicard Prima 4, PDF-export samt skåp- och kvittenshantering.",
+  "requestFramePermissions": ["camera"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
