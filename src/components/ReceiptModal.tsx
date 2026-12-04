@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   Camera,
   Check,
+  Copy,
   Eraser,
   Eye,
   EyeOff,
@@ -13,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { formatSvDateTime, ReceiptMethod, Student } from '../types';
+import { useCopyFeedback } from '../lib/clipboard';
 import { exportSingleReceiptPdf } from '../lib/pdfExport';
 
 interface ReceiptModalProps {
@@ -48,6 +50,7 @@ export function ReceiptModal({
   const [showPin, setShowPin] = useState(false);
   const [note, setNote] = useState(student.receiptNote || '');
   const [saving, setSaving] = useState(false);
+  const { copiedKey, copy } = useCopyFeedback();
 
   // Signature canvas refs
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
@@ -288,14 +291,28 @@ export function ReceiptModal({
                 </div>
               </div>
               {student.lockerPin && (
-                <button
-                  type="button"
-                  onClick={() => setShowPin((v) => !v)}
-                  title={showPin ? 'Dölj PIN' : 'Visa PIN'}
-                  className="p-1.5 rounded text-slate-600 hover:bg-slate-200/70 transition-colors"
-                >
-                  {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
+                <div className="flex items-center gap-0.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setShowPin((v) => !v)}
+                    title={showPin ? 'Dölj PIN' : 'Visa PIN'}
+                    className="p-1.5 rounded text-slate-600 hover:bg-slate-200/70 transition-colors"
+                  >
+                    {showPin ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void copy('modal-pin', student.lockerPin)}
+                    title="Kopiera PIN-kod"
+                    className="p-1.5 rounded text-slate-600 hover:bg-slate-200/70 transition-colors"
+                  >
+                    {copiedKey === 'modal-pin' ? (
+                      <Check className="w-4 h-4 text-emerald-700" />
+                    ) : (
+                      <Copy className="w-4 h-4" />
+                    )}
+                  </button>
+                </div>
               )}
             </div>
           </div>

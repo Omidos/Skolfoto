@@ -4,6 +4,7 @@ import {
   Camera,
   CameraOff,
   Check,
+  Copy,
   FlipHorizontal2,
   FolderCheck,
   RefreshCw,
@@ -13,6 +14,7 @@ import {
   ZoomIn,
 } from 'lucide-react';
 import { getStudentPhotoFilename, Student } from '../types';
+import { useCopyFeedback } from '../lib/clipboard';
 
 interface PhotoStudioViewProps {
   students: Student[];
@@ -50,6 +52,7 @@ export function PhotoStudioView({
   const [capturedUrl, setCapturedUrl] = useState<string | null>(null);
   const [flash, setFlash] = useState(false);
   const [saving, setSaving] = useState(false);
+  const { copiedKey, copy } = useCopyFeedback();
 
   const classes = useMemo(() => {
     const set = new Set<string>();
@@ -376,6 +379,28 @@ export function PhotoStudioView({
                   <span className="font-mono">
                     Filnamn: {getStudentPhotoFilename(activeStudent)}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const file = getStudentPhotoFilename(activeStudent);
+                      const pathText = folderLinkedName ? `${folderLinkedName}/${file}` : file;
+                      void copy('photo-file', pathText);
+                    }}
+                    title="Kopiera filsökväg"
+                    className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-slate-600 hover:text-[#1B365D] bg-slate-100 hover:bg-slate-200/70 rounded"
+                  >
+                    {copiedKey === 'photo-file' ? (
+                      <>
+                        <Check className="w-3 h-3 text-emerald-700" />
+                        <span className="text-emerald-700">Kopierad</span>
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3 h-3" />
+                        Kopiera
+                      </>
+                    )}
+                  </button>
                 </p>
               </div>
 

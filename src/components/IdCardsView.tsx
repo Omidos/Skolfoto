@@ -2,11 +2,13 @@ import React, { useEffect, useMemo, useState } from 'react';
 import {
   Check,
   CheckSquare,
+  Copy,
   Download,
   FileDown,
   Package,
   Printer,
   RotateCcw,
+  Ruler,
   Sliders,
   Square,
   Trash2,
@@ -20,10 +22,12 @@ import {
   CardLayoutStyle,
   CardTemplate,
   DEFAULT_CARD_TEMPLATE,
+  getStudentPhotoFilename,
   Student,
 } from '../types';
+import { useCopyFeedback } from '../lib/clipboard';
 import { exportMagicardPackageZip } from '../lib/cardRenderer';
-import { exportIdCardsPdf } from '../lib/pdfExport';
+import { exportIdCardsPdf, exportPrintCalibrationPdf } from '../lib/pdfExport';
 import { IdCardPreview } from './IdCardPreview';
 
 interface IdCardsViewProps {
@@ -34,6 +38,7 @@ interface IdCardsViewProps {
   onUpdateTemplate: (tpl: CardTemplate) => Promise<void>;
   onUpdateSettings: (settings: AppSettings) => Promise<void>;
   onTriggerDirectPrint: (targetStudents: Student[]) => void;
+  onTriggerCalibrationPrint: () => void;
   onMarkPrinted: (studentIds: string[]) => Promise<void>;
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;
 }
@@ -53,6 +58,7 @@ export function IdCardsView({
   onUpdateTemplate,
   onUpdateSettings,
   onTriggerDirectPrint,
+  onTriggerCalibrationPrint,
   onMarkPrinted,
   onNotify,
 }: IdCardsViewProps) {
@@ -68,6 +74,7 @@ export function IdCardsView({
   const [include300Dpi, setInclude300Dpi] = useState(true);
   const [busyLabel, setBusyLabel] = useState<string | null>(null);
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+  const { copiedKey, copy } = useCopyFeedback();
 
   useEffect(() => {
     if (initialStudentId && students.some((s) => s.id === initialStudentId)) {
@@ -341,9 +348,33 @@ export function IdCardsView({
           {/* Magicard ZIP Config */}
           <div className="pt-3 border-t border-slate-100 grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
             <div>
-              <label className="block text-xs font-medium text-slate-600 mb-1">
-                Bildsökväg i Magicard CSV (t.ex. TrustID / CardExchange)
-              </label>
+              <div className="flex items-center justify-between gap-2 mb-1">
+                <label className="block text-xs font-medium text-slate-600">
+                  Bildsökväg i Magicard CSV (t.ex. TrustID / CardExchange)
+                </label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const samplePath = `${settings.magicardPhotoPrefix || 'foto\\'}${
+                      previewStudent ? getStudentPhotoFilename(previewStudent) : 'UTBAHG.jpg'
+                    }`;
+                    void copy('magicard-path', samplePath);
+                  }}
+                  className="inline-flex items-center gap-1 text-[11px] font-medium text-[#1B365D] hover:underline whitespace-nowrap shrink-0"
+                >
+                  {copiedKey === 'magicard-path' ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-700" />
+                      Kopierad
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      Kopiera sökväg
+                    </>
+                  )}
+                </button>
+              </div>
               <input
                 type="text"
                 value={settings.magicardPhotoPrefix}
@@ -365,19 +396,59 @@ export function IdCardsView({
             </label>
           </div>
 
-          {/* Direct Print Guide without Legacy Card Software */}
-          <div className="pt-3 border-t border-slate-100 text-xs text-slate-600 space-y-1">
-            <div className="font-semibold text-slate-800">
-              Direktutskrift utan externt ID-kortsprogram (Magicard Prima 4)
-            </div>
-            <p className="leading-relaxed">
-              Klicka på <strong className="text-slate-800">Skriv ut direkt (CR80 Prima 4)</strong>{' '}
-              för att skriva direkt till Windows-drivrutinen. Kontrollera i utskriftsdialogen:{' '}
-              <span className="font-mono text-[11px] text-slate-800">
-                Papper: CR80 (85,6×54 mm) · Marginaler: Inga · Skala: 100% · Bakgrundsgrafik: På
+          {/* Print Calibration & Scale-Check Safeguards (CR80 + A4) */}
+          <div className="pt-3 border-t border-slate-100 space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-800">
+                <Ruler className="w-3.5 h-3.5 text-[#1B365D]" />
+                Utskriftskalibrering &amp; skalkontroll (före batchutskrift)
+              </div>
+              <span className="font-mono text-[11px] text-slate-500">
+                CR80 85,6 × 54 mm · Skala 100 % · 0 mm marginal
               </span>
-              . Du kan även spara som <strong>CR80 PDF</strong> och skriva ut direkt i 100% skala
-              om webbläsarens dialog behöver förbikopplas.
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={onTriggerCalibrationPrint}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-[#1B365D] bg-[#F2F6FB] border border-[#1B365D]/25 hover:bg-[#E8EFF7] rounded-md transition-colors whitespace-nowrap"
+              >
+                <Printer className="w-3.5 h-3.5" />
+                Skriv ut kalibreringskort (CR80)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportPrintCalibrationPdf('cr80', template.schoolName);
+                  onNotify('success', 'CR80-kalibreringskort (PDF) nedladdat.');
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                Kalibrerings-PDF (CR80)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  exportPrintCalibrationPdf('a4', template.schoolName);
+                  onNotify('success', 'A4-kalibreringsark (PDF) nedladdat.');
+                }}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                Kalibrerings-PDF (A4)
+              </button>
+            </div>
+
+            <p className="text-xs text-slate-600 leading-relaxed">
+              Verifiera att <span className="font-mono text-[11px] text-slate-800">50 mm</span>- och{' '}
+              <span className="font-mono text-[11px] text-slate-800">100 mm</span>-linjalerna mäter
+              exakt och att{' '}
+              <span className="font-mono text-[11px] text-slate-800">
+                Papper: CR80 (85,6×54 mm) · Marginaler: Inga · Skala: 100 % · Bakgrundsgrafik: På
+              </span>{' '}
+              är valt i utskriftsdialogen innan större serier skrivs ut på Magicard Prima 4.
             </p>
           </div>
         </div>

@@ -533,25 +533,38 @@ export function StudentDrawerModal({
         </form>
 
         {/* Footer Actions */}
-        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex items-center justify-end gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap"
-          >
-            Avbryt
-          </button>
-          <button
-            type="button"
-            disabled={saving}
-            onClick={(e) => {
-              const formEl = e.currentTarget.closest('div')?.previousElementSibling as HTMLFormElement | null;
-              formEl?.requestSubmit();
-            }}
-            className="px-5 py-2 text-sm font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap"
-          >
-            {saving ? 'Sparar...' : isNew ? 'Skapa elev' : 'Spara ändringar'}
-          </button>
+        <div className="px-6 py-4 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-[11px] text-slate-500">
+            {!isNew && form.updatedAt ? (
+              <span>
+                Uppdaterad{' '}
+                <span className="font-mono tabular-nums">{formatSvDateTime(form.updatedAt)}</span>
+                {form.updatedBy ? ` · ${form.updatedBy}` : ''}
+              </span>
+            ) : (
+              <span />
+            )}
+          </div>
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="px-4 py-2 text-sm font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md transition-colors whitespace-nowrap"
+            >
+              Avbryt
+            </button>
+            <button
+              type="button"
+              disabled={saving}
+              onClick={(e) => {
+                const formEl = e.currentTarget.closest('div')?.parentElement?.previousElementSibling as HTMLFormElement | null;
+                formEl?.requestSubmit();
+              }}
+              className="px-5 py-2 text-sm font-medium text-white bg-[#1B365D] hover:bg-[#142847] disabled:opacity-60 rounded-md transition-colors whitespace-nowrap"
+            >
+              {saving ? 'Sparar...' : isNew ? 'Skapa elev' : 'Spara ändringar'}
+            </button>
+          </div>
         </div>
       </div>
     </div>

@@ -5,6 +5,27 @@ export type CardCodeField = 'id' | 'personalCode' | 'lockerNumber';
 export type CardLayoutStyle = 'neptuni_light' | 'classic_band';
 export type NavSection = 'registry' | 'photo' | 'cards' | 'lockers' | 'storage';
 
+export type LockerLogAction = 'tilldelad' | 'uppdaterad' | 'kvitterad' | 'aterlamnad' | 'rensad';
+
+export interface LockerLogEntry {
+  timestamp: string;
+  action: LockerLogAction;
+  lockerNumber?: string;
+  by: string;
+  note?: string;
+}
+
+export interface DailyBackupRecord {
+  date: string; // YYYY-MM-DD (unique key per calendar day)
+  createdAt: string;
+  createdBy: string;
+  studentCount: number;
+  photoCount: number;
+  lockerCount: number;
+  sizeBytes: number;
+  payloadJson: string;
+}
+
 export interface Student {
   id: string;
   firstName: string;
@@ -14,6 +35,7 @@ export interface Student {
   personalCode: string;
   validUntil: string;
   photoDataUrl?: string;
+  photoThumbDataUrl?: string;
   photoFilename?: string;
   photoUpdatedAt?: string;
   cardPrintedAt?: string;
@@ -24,8 +46,13 @@ export interface Student {
   receiptImageDataUrl?: string;
   receiptSignedAt?: string;
   receiptNote?: string;
+  lockerUpdatedAt?: string;
+  lockerUpdatedBy?: string;
+  lockerReturnedAt?: string;
+  lockerHistory?: LockerLogEntry[];
   createdAt: string;
   updatedAt: string;
+  updatedBy?: string;
 }
 
 export interface CardTemplate {
@@ -49,6 +76,8 @@ export interface AppSettings {
   csvDelimiter: ';' | ',';
   receiptTermsText: string;
   autoSyncFolder: boolean;
+  operatorName: string;
+  retentionDays: number;
 }
 
 export const DEFAULT_CARD_TEMPLATE: CardTemplate = {
@@ -73,6 +102,8 @@ export const DEFAULT_APP_SETTINGS: AppSettings = {
   receiptTermsText:
     'Jag kvitterar härmed tilldelat elevskåp och personlig PIN-kod. Jag förbinder mig att inte lämna ut koden till obehöriga, att hålla skåpet i gott skick och att tömma skåpet vid läsårets slut.',
   autoSyncFolder: true,
+  operatorName: 'Expedition',
+  retentionDays: 100,
 };
 
 export interface ToastMessage {

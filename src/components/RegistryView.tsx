@@ -403,9 +403,9 @@ export function RegistryView({
                             }
                             className="apple-tv-thumb cursor-zoom-in w-8 h-10 rounded overflow-hidden bg-slate-100 border border-slate-200 shrink-0 flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#1B365D]/40"
                           >
-                            {s.photoDataUrl ? (
+                            {s.photoThumbDataUrl || s.photoDataUrl ? (
                               <img
-                                src={s.photoDataUrl}
+                                src={s.photoThumbDataUrl || s.photoDataUrl}
                                 alt={`${s.firstName} ${s.lastName}`}
                                 referrerPolicy="no-referrer"
                                 className="w-full h-full object-cover"
@@ -535,9 +535,9 @@ export function RegistryView({
                     }
                     className="apple-tv-thumb cursor-zoom-in aspect-[3/4] w-full rounded bg-slate-100 relative overflow-hidden flex items-center justify-center focus:outline-none focus:ring-2 focus:ring-[#1B365D]/40"
                   >
-                    {s.photoDataUrl ? (
+                    {s.photoThumbDataUrl || s.photoDataUrl ? (
                       <img
-                        src={s.photoDataUrl}
+                        src={s.photoThumbDataUrl || s.photoDataUrl}
                         alt={`${s.firstName} ${s.lastName}`}
                         referrerPolicy="no-referrer"
                         className="w-full h-full object-cover block"

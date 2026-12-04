@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import {
+  CalendarClock,
   Check,
+  Copy,
   Database,
   Download,
   FileArchive,
@@ -8,12 +10,19 @@ import {
   FolderOpen,
   FolderSync,
   HardDrive,
+  RotateCcw,
   Sparkles,
   Trash2,
   Unlink,
   Upload,
 } from 'lucide-react';
-import { AppSettings, generateUtbStudentId, Student } from '../types';
+import {
+  AppSettings,
+  DailyBackupRecord,
+  formatSvDateTime,
+  generateUtbStudentId,
+  Student,
+} from '../types';
 import {
   downloadSampleCsvTemplate,
   guessColumnMapping,
@@ -23,11 +32,16 @@ import {
   StudentCsvField,
 } from '../lib/csv';
 import {
+  ensureDailyBackup,
   exportFullBackupJson,
+  getLocalDateKey,
   getStorageStats,
   importFullBackupJson,
+  listDailyBackups,
+  restoreDailyBackup,
   StorageStats,
 } from '../lib/db';
+import { useCopyFeedback } from '../lib/clipboard';
 import {
   downloadPhotosFolderZip,
   isFolderSyncSupported,
@@ -93,17 +107,56 @@ export function ImportStorageView({
   const [importing, setImporting] = useState(false);
 
   const [storageStats, setStorageStats] = useState<StorageStats | null>(null);
+  const [dailyBackups, setDailyBackups] = useState<DailyBackupRecord[]>([]);
+  const [restoringDate, setRestoringDate] = useState<string | null>(null);
   const [syncingFolder, setSyncingFolder] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
+  const { copiedKey, copy } = useCopyFeedback();
 
   const photoCount = students.filter((s) => Boolean(s.photoDataUrl)).length;
   const receiptCount = students.filter((s) => Boolean(s.receiptImageDataUrl)).length;
+  const todayKey = getLocalDateKey();
 
   useEffect(() => {
     getStorageStats(students)
       .then(setStorageStats)
       .catch(() => setStorageStats(null));
+    listDailyBackups()
+      .then(setDailyBackups)
+      .catch(() => setDailyBackups([]));
   }, [students]);
+
+  const handleRunDailyCheckNow = async () => {
+    const res = await ensureDailyBackup(settings.retentionDays || 100);
+    setDailyBackups(await listDailyBackups());
+    if (res.created) {
+      onNotify('success', `Daglig säkerhetskopia skapad för ${res.date}.`);
+    } else {
+      onNotify(
+        'info',
+        `Daglig säkerhetskopia för ${res.date} finns redan (skrivs inte över).`
+      );
+    }
+  };
+
+  const handleRestoreDaily = async (date: string) => {
+    setRestoringDate(date);
+    try {
+      const res = await restoreDailyBackup(date);
+      await onReloadFromDb();
+      onNotify(
+        'success',
+        `Återställde daglig backup ${date} (${res.studentsCount} elever, ${res.preservedPhotos} lokala foton bibehållna).`
+      );
+    } catch (err) {
+      onNotify(
+        'error',
+        err instanceof Error ? err.message : 'Kunde inte återställa daglig backup.'
+      );
+    } finally {
+      setRestoringDate(null);
+    }
+  };
 
   const handleCsvFile = async (file: File) => {
     try {
@@ -427,13 +480,33 @@ export function ImportStorageView({
             {folderHandle ? (
               <div className="p-3.5 bg-emerald-50/70 border border-emerald-200 rounded-md space-y-2.5">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="text-xs font-semibold text-emerald-900">
-                    Kopplad mapp: <span className="font-mono">{folderHandle.name}</span>
+                  <div className="text-xs font-semibold text-emerald-900 flex items-center gap-1.5 min-w-0">
+                    <span className="truncate">
+                      Kopplad mapp: <span className="font-mono">{folderHandle.name}</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void copy('folder-name', folderHandle.name)}
+                      title="Kopiera mappnamn"
+                      className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[11px] font-medium text-emerald-800 bg-white/80 hover:bg-white border border-emerald-200 rounded shrink-0"
+                    >
+                      {copiedKey === 'folder-name' ? (
+                        <>
+                          <Check className="w-3 h-3" />
+                          Kopierad
+                        </>
+                      ) : (
+                        <>
+                          <Copy className="w-3 h-3" />
+                          Kopiera
+                        </>
+                      )}
+                    </button>
                   </div>
                   <button
                     type="button"
                     onClick={onDisconnectFolder}
-                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-red-700"
+                    className="inline-flex items-center gap-1 text-xs text-slate-600 hover:text-red-700 shrink-0"
                   >
                     <Unlink className="w-3.5 h-3.5" />
                     Koppla bort
@@ -613,10 +686,96 @@ export function ImportStorageView({
         </section>
       </div>
 
-      {/* Section 3: Receipt Terms & CSV Preferences */}
+      {/* Section 2b: Automatic Daily Backups (100-Day Retention) */}
+      <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-start gap-2.5">
+            <CalendarClock className="w-5 h-5 text-[#1B365D] shrink-0 mt-0.5" />
+            <div>
+              <h2 className="font-display font-bold text-base text-slate-900">
+                Automatisk daglig backup ({settings.retentionDays || 100} dagars lagring)
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Skapar en lättviktig daglig ögonblicksbild (ÅÅÅÅ-MM-DD) utan att skriva över dagens
+                befintliga kopia. Kopior äldre än {settings.retentionDays || 100} dagar rensas
+                automatiskt. Använd manuell JSON/ZIP-export ovan före större importer eller
+                rensningar.
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <span className="text-xs text-slate-600 font-mono tabular-nums">
+              {dailyBackups.length} sparade
+            </span>
+            <button
+              type="button"
+              onClick={() => void handleRunDailyCheckNow()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 rounded-md whitespace-nowrap"
+            >
+              <Check className="w-3.5 h-3.5" />
+              {dailyBackups.some((b) => b.date === todayKey)
+                ? `Dagens backup klar (${todayKey})`
+                : 'Skapa dagens backup nu'}
+            </button>
+          </div>
+        </div>
+
+        {dailyBackups.length === 0 ? (
+          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-md text-xs text-slate-500">
+            Ingen automatisk daglig backup sparad ännu. Skapas automatiskt när elevregistret
+            innehåller elever.
+          </div>
+        ) : (
+          <div className="max-h-48 overflow-y-auto border border-slate-200 rounded-md divide-y divide-slate-100">
+            {dailyBackups.map((backup) => (
+              <div
+                key={backup.date}
+                className="px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 text-xs hover:bg-slate-50/70"
+              >
+                <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 min-w-0">
+                  <span className="font-mono font-semibold text-slate-900">{backup.date}</span>
+                  <span className="text-slate-500">
+                    {backup.studentCount} elever · {backup.lockerCount} skåp ·{' '}
+                    {formatBytes(backup.sizeBytes)}
+                  </span>
+                  <span className="text-[11px] text-slate-400">
+                    ({formatSvDateTime(backup.createdAt)} · {backup.createdBy})
+                  </span>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const blob = new Blob([backup.payloadJson], {
+                        type: 'application/json;charset=utf-8',
+                      });
+                      triggerBlobDownload(blob, `skolkortet_daglig_${backup.date}.json`);
+                    }}
+                    className="inline-flex items-center gap-1 text-slate-600 hover:text-[#1B365D] font-medium"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    JSON
+                  </button>
+                  <button
+                    type="button"
+                    disabled={restoringDate === backup.date}
+                    onClick={() => void handleRestoreDaily(backup.date)}
+                    className="inline-flex items-center gap-1 text-[#1B365D] hover:underline font-medium disabled:opacity-50"
+                  >
+                    <RotateCcw className="w-3.5 h-3.5" />
+                    {restoringDate === backup.date ? 'Återställer...' : 'Återställ'}
+                  </button>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+      </section>
+
+      {/* Section 3: Receipt Terms, Operator & CSV Preferences */}
       <section className="bg-white border border-slate-200 rounded-lg p-6 space-y-4">
         <h2 className="font-display font-bold text-base text-slate-900">
-          Villkor för skåpkvittens &amp; CSV-format
+          Handläggare, kvittensvillkor &amp; sökvägar
         </h2>
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-5">
           <div className="lg:col-span-2">
@@ -632,23 +791,66 @@ export function ImportStorageView({
               className="w-full px-3 py-2 text-xs border border-slate-300 rounded-md focus:outline-none focus:border-[#1B365D]"
             />
           </div>
-          <div>
-            <label className="block text-xs font-medium text-slate-700 mb-1">
-              Standardavgränsare för Magicard CSV
-            </label>
-            <select
-              value={settings.csvDelimiter}
-              onChange={(e) =>
-                void onUpdateSettings({
-                  ...settings,
-                  csvDelimiter: e.target.value as ';' | ',',
-                })
-              }
-              className="w-full px-3 py-2 text-xs bg-white border border-slate-300 rounded-md"
-            >
-              <option value=";">Semikolon (;) — Svensk Excel &amp; Windows</option>
-              <option value=",">Kommatecken (,) — Internationell standard</option>
-            </select>
+          <div className="space-y-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Handläggare (loggas som updatedBy)
+              </label>
+              <input
+                type="text"
+                value={settings.operatorName || ''}
+                onChange={(e) =>
+                  void onUpdateSettings({ ...settings, operatorName: e.target.value })
+                }
+                placeholder="t.ex. Expedition"
+                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md focus:outline-none focus:border-[#1B365D]"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs font-medium text-slate-700 mb-1">
+                Standardavgränsare för Magicard CSV
+              </label>
+              <select
+                value={settings.csvDelimiter}
+                onChange={(e) =>
+                  void onUpdateSettings({
+                    ...settings,
+                    csvDelimiter: e.target.value as ';' | ',',
+                  })
+                }
+                className="w-full px-3 py-1.5 text-xs bg-white border border-slate-300 rounded-md"
+              >
+                <option value=";">Semikolon (;) — Svensk Excel &amp; Windows</option>
+                <option value=",">Kommatecken (,) — Internationell standard</option>
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between mb-1">
+                <span className="text-xs font-medium text-slate-700">Foto-sökvägsprefix</span>
+                <button
+                  type="button"
+                  onClick={() => void copy('photo-prefix', settings.magicardPhotoPrefix || 'foto\\')}
+                  className="inline-flex items-center gap-1 text-[11px] text-[#1B365D] hover:underline"
+                >
+                  {copiedKey === 'photo-prefix' ? (
+                    <>
+                      <Check className="w-3 h-3 text-emerald-700" />
+                      Kopierad
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="w-3 h-3" />
+                      Kopiera sökväg
+                    </>
+                  )}
+                </button>
+              </div>
+              <div className="px-2.5 py-1.5 text-xs font-mono bg-slate-50 border border-slate-200 rounded-md text-slate-700 truncate">
+                {settings.magicardPhotoPrefix || 'foto\\'}
+              </div>
+            </div>
           </div>
         </div>
       </section>

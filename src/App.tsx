@@ -22,6 +22,7 @@ import {
   DEFAULT_CARD_TEMPLATE,
   getReceiptPhotoFilename,
   getStudentPhotoFilename,
+  LockerLogEntry,
   NavSection,
   ReceiptMethod,
   Student,
@@ -31,6 +32,7 @@ import {
   clearAllStudents,
   clearDirectoryHandle,
   deleteStudent,
+  ensureDailyBackup,
   getAllStudents,
   getAppSettings,
   getCardTemplate,
@@ -50,6 +52,7 @@ import {
   saveDirectoryHandle,
 } from './lib/db';
 import {
+  createCompressedThumbnail,
   pickLocalPhotoFolder,
   syncAllPhotosToLocalFolder,
   writeDataUrlToLocalFolder,
@@ -63,6 +66,7 @@ import { ImportStorageView } from './components/ImportStorageView';
 import { StudentDrawerModal } from './components/StudentDrawerModal';
 import { ReceiptModal } from './components/ReceiptModal';
 import { IdCardPreview } from './components/IdCardPreview';
+import { Cr80CalibrationCard } from './components/Cr80CalibrationCard';
 import { LightboxOriginRect, PhotoLightboxModal } from './components/PhotoLightboxModal';
 
 const NAV_ITEMS: { id: NavSection; label: string; icon: typeof Users }[] = [
@@ -119,6 +123,7 @@ export default function App() {
     originRect: LightboxOriginRect | null;
   } | null>(null);
   const [printBatch, setPrintBatch] = useState<Student[]>([]);
+  const [printCalibration, setPrintCalibration] = useState(false);
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
 
   const notify = useCallback((type: ToastMessage['type'], text: string) => {
@@ -243,6 +248,11 @@ export default function App() {
       setTemplate(finalTemplate);
       setSettings(loadedSettings);
       setFolderHandle(savedHandle);
+
+      // Run automatic daily backup (1 per YYYY-MM-DD, never overwrites today's backup, 100-day retention)
+      void ensureDailyBackup(loadedSettings.retentionDays || 100).catch(() => {
+        // Non-blocking background maintenance
+      });
     } catch {
       notify('error', 'Kunde inte läsa från den lokala IndexedDB-databasen.');
     } finally {
@@ -262,23 +272,64 @@ export default function App() {
     return Array.from(set).sort((a, b) => a.localeCompare(b, 'sv'));
   }, [students]);
 
+  const operatorName = settings.operatorName?.trim() || 'Expedition';
+
+  const appendLockerLog = (
+    existing: LockerLogEntry[] | undefined,
+    entry: LockerLogEntry
+  ): LockerLogEntry[] => {
+    return [entry, ...(existing || [])].slice(0, 20);
+  };
+
   // Handlers
   const handleSaveStudent = async (student: Student) => {
-    await putStudent(student);
+    const now = new Date().toISOString();
+    const prev = students.find((s) => s.id === student.id);
+    const photoThumbDataUrl =
+      student.photoDataUrl && student.photoDataUrl !== prev?.photoDataUrl
+        ? await createCompressedThumbnail(student.photoDataUrl)
+        : student.photoThumbDataUrl;
+
+    const lockerChanged =
+      !prev ||
+      prev.lockerNumber !== student.lockerNumber ||
+      prev.lockerPin !== student.lockerPin;
+
+    const lockerHistory =
+      lockerChanged && student.lockerNumber.trim()
+        ? appendLockerLog(student.lockerHistory, {
+            timestamp: now,
+            action: prev?.lockerNumber ? 'uppdaterad' : 'tilldelad',
+            lockerNumber: student.lockerNumber.trim(),
+            by: operatorName,
+          })
+        : student.lockerHistory;
+
+    const enriched: Student = {
+      ...student,
+      photoThumbDataUrl,
+      lockerUpdatedAt: lockerChanged ? now : student.lockerUpdatedAt,
+      lockerUpdatedBy: lockerChanged ? operatorName : student.lockerUpdatedBy,
+      lockerHistory,
+      updatedAt: now,
+      updatedBy: operatorName,
+    };
+
+    await putStudent(enriched);
     const updated = await getAllStudents();
     setStudents(updated);
-    if (student.photoDataUrl && folderHandle && settings.autoSyncFolder) {
+    if (enriched.photoDataUrl && folderHandle && settings.autoSyncFolder) {
       try {
         await writeDataUrlToLocalFolder(
           folderHandle,
-          getStudentPhotoFilename(student),
-          student.photoDataUrl
+          getStudentPhotoFilename(enriched),
+          enriched.photoDataUrl
         );
       } catch {
         // Silent fallback: already safely stored in IndexedDB
       }
     }
-    notify('success', `${student.firstName} ${student.lastName} sparad lokalt.`);
+    notify('success', `${enriched.firstName} ${enriched.lastName} sparad lokalt.`);
   };
 
   const handleDeleteStudent = async (id: string) => {
@@ -290,13 +341,17 @@ export default function App() {
   const handleSavePhoto = async (studentId: string, photoDataUrl: string) => {
     const target = students.find((s) => s.id === studentId);
     if (!target) return;
+    const now = new Date().toISOString();
     const filename = getStudentPhotoFilename(target);
+    const thumbDataUrl = await createCompressedThumbnail(photoDataUrl);
     const updatedStudent: Student = {
       ...target,
       photoDataUrl,
+      photoThumbDataUrl: thumbDataUrl,
       photoFilename: filename,
-      photoUpdatedAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
+      photoUpdatedAt: now,
+      updatedAt: now,
+      updatedBy: operatorName,
     };
     await putStudent(updatedStudent);
     setStudents((prev) => prev.map((s) => (s.id === studentId ? updatedStudent : s)));
@@ -322,11 +377,14 @@ export default function App() {
   const handleRemovePhoto = async (studentId: string) => {
     const target = students.find((s) => s.id === studentId);
     if (!target) return;
+    const now = new Date().toISOString();
     const updated: Student = {
       ...target,
       photoDataUrl: undefined,
+      photoThumbDataUrl: undefined,
       photoUpdatedAt: undefined,
-      updatedAt: new Date().toISOString(),
+      updatedAt: now,
+      updatedBy: operatorName,
     };
     await putStudent(updated);
     setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
@@ -340,11 +398,22 @@ export default function App() {
   ) => {
     const target = students.find((s) => s.id === studentId);
     if (!target) return;
+    const now = new Date().toISOString();
+    const action = !target.lockerNumber.trim() && lockerNumber.trim() ? 'tilldelad' : 'uppdaterad';
     const updated: Student = {
       ...target,
       lockerNumber,
       lockerPin,
-      updatedAt: new Date().toISOString(),
+      lockerUpdatedAt: now,
+      lockerUpdatedBy: operatorName,
+      lockerHistory: appendLockerLog(target.lockerHistory, {
+        timestamp: now,
+        action,
+        lockerNumber: lockerNumber.trim() || undefined,
+        by: operatorName,
+      }),
+      updatedAt: now,
+      updatedBy: operatorName,
     };
     await putStudent(updated);
     setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
@@ -365,7 +434,17 @@ export default function App() {
       receiptImageDataUrl: payload.imageDataUrl,
       receiptSignedAt: now,
       receiptNote: payload.note,
+      lockerUpdatedAt: now,
+      lockerUpdatedBy: operatorName,
+      lockerHistory: appendLockerLog(target.lockerHistory, {
+        timestamp: now,
+        action: 'kvitterad',
+        lockerNumber: target.lockerNumber || undefined,
+        by: operatorName,
+        note: payload.method === 'foto' ? 'Fotokvittens' : 'Skärmsignatur',
+      }),
       updatedAt: now,
+      updatedBy: operatorName,
     };
     await putStudent(updated);
     setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
@@ -388,6 +467,7 @@ export default function App() {
   const handleResetReceipt = async (studentId: string) => {
     const target = students.find((s) => s.id === studentId);
     if (!target) return;
+    const now = new Date().toISOString();
     const updated: Student = {
       ...target,
       receiptStatus: 'ej_kvitterad',
@@ -395,11 +475,95 @@ export default function App() {
       receiptImageDataUrl: undefined,
       receiptSignedAt: undefined,
       receiptNote: undefined,
-      updatedAt: new Date().toISOString(),
+      lockerUpdatedAt: now,
+      lockerUpdatedBy: operatorName,
+      lockerHistory: appendLockerLog(target.lockerHistory, {
+        timestamp: now,
+        action: 'rensad',
+        lockerNumber: target.lockerNumber || undefined,
+        by: operatorName,
+        note: 'Kvittens återställd',
+      }),
+      updatedAt: now,
+      updatedBy: operatorName,
     };
     await putStudent(updated);
     setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
     notify('info', `Kvittens återställd för ${target.firstName} ${target.lastName}.`);
+  };
+
+  const handleReturnLocker = async (studentId: string) => {
+    const target = students.find((s) => s.id === studentId);
+    if (!target) return;
+    const now = new Date().toISOString();
+    const prevLocker = target.lockerNumber.trim();
+    const updated: Student = {
+      ...target,
+      lockerNumber: '',
+      lockerPin: '',
+      receiptStatus: 'ej_kvitterad',
+      receiptMethod: undefined,
+      receiptImageDataUrl: undefined,
+      receiptSignedAt: undefined,
+      receiptNote: undefined,
+      lockerReturnedAt: now,
+      lockerUpdatedAt: now,
+      lockerUpdatedBy: operatorName,
+      lockerHistory: appendLockerLog(target.lockerHistory, {
+        timestamp: now,
+        action: 'aterlamnad',
+        lockerNumber: prevLocker || undefined,
+        by: operatorName,
+        note: prevLocker ? `Skåp ${prevLocker} återlämnat och rensat` : 'Skåp & PIN rensade',
+      }),
+      updatedAt: now,
+      updatedBy: operatorName,
+    };
+    await putStudent(updated);
+    setStudents((prev) => prev.map((s) => (s.id === studentId ? updated : s)));
+    notify(
+      'info',
+      `Skåp ${prevLocker || ''} återlämnat och PIN/kvittens rensade för ${target.firstName} ${target.lastName}.`
+    );
+  };
+
+  const handlePurgeLockers = async (studentIds: string[], note?: string) => {
+    const idSet = new Set(studentIds);
+    const now = new Date().toISOString();
+    const updatedList: Student[] = students
+      .filter((s) => idSet.has(s.id) && (s.lockerNumber.trim() || s.lockerPin.trim() || s.receiptStatus === 'kvitterad'))
+      .map((s) => ({
+        ...s,
+        lockerNumber: '',
+        lockerPin: '',
+        receiptStatus: 'ej_kvitterad',
+        receiptMethod: undefined,
+        receiptImageDataUrl: undefined,
+        receiptSignedAt: undefined,
+        receiptNote: undefined,
+        lockerReturnedAt: now,
+        lockerUpdatedAt: now,
+        lockerUpdatedBy: operatorName,
+        lockerHistory: appendLockerLog(s.lockerHistory, {
+          timestamp: now,
+          action: 'rensad',
+          lockerNumber: s.lockerNumber.trim() || undefined,
+          by: operatorName,
+          note: note || 'Terminsrensning av skåp, PIN & kvittens',
+        }),
+        updatedAt: now,
+        updatedBy: operatorName,
+      }));
+    if (updatedList.length === 0) {
+      notify('info', 'Inga aktiva skåp, PIN-koder eller kvittenser att rensa i valt urval.');
+      return;
+    }
+    await putStudentsBatch(updatedList);
+    setStudents(await getAllStudents());
+    notify(
+      'success',
+      `Rensade skåp, PIN och kvittenser för ${updatedList.length} elever (elevuppgifter & foton behölls).`
+    );
   };
 
   const handleImportStudents = async (
@@ -411,11 +575,16 @@ export default function App() {
     let added = 0;
     let updated = 0;
     let skipped = 0;
+    const now = new Date().toISOString();
 
     for (const row of incoming) {
       const existing = map.get(row.id);
       if (!existing) {
-        toWrite.push(row);
+        toWrite.push({
+          ...row,
+          updatedAt: now,
+          updatedBy: operatorName,
+        });
         added++;
       } else if (mode === 'skip') {
         skipped++;
@@ -430,7 +599,8 @@ export default function App() {
           validUntil: row.validUntil || existing.validUntil,
           lockerNumber: row.lockerNumber || existing.lockerNumber,
           lockerPin: row.lockerPin || existing.lockerPin,
-          updatedAt: new Date().toISOString(),
+          updatedAt: now,
+          updatedBy: operatorName,
         });
         updated++;
       }
@@ -454,9 +624,19 @@ export default function App() {
   };
 
   const handleTriggerDirectPrint = (targetStudents: Student[]) => {
+    setPrintCalibration(false);
     setPrintBatch(targetStudents);
     setTimeout(() => {
       window.print();
+    }, 180);
+  };
+
+  const handleTriggerCalibrationPrint = () => {
+    setPrintBatch([]);
+    setPrintCalibration(true);
+    setTimeout(() => {
+      window.print();
+      setTimeout(() => setPrintCalibration(false), 600);
     }, 180);
   };
 
@@ -465,7 +645,7 @@ export default function App() {
     const idSet = new Set(studentIds);
     const updatedList = students
       .filter((s) => idSet.has(s.id))
-      .map((s) => ({ ...s, cardPrintedAt: now, updatedAt: now }));
+      .map((s) => ({ ...s, cardPrintedAt: now, updatedAt: now, updatedBy: operatorName }));
     if (updatedList.length === 0) return;
     await putStudentsBatch(updatedList);
     setStudents(await getAllStudents());
@@ -748,6 +928,7 @@ export default function App() {
                 onUpdateTemplate={handleUpdateTemplate}
                 onUpdateSettings={handleUpdateSettings}
                 onTriggerDirectPrint={handleTriggerDirectPrint}
+                onTriggerCalibrationPrint={handleTriggerCalibrationPrint}
                 onMarkPrinted={handleMarkPrinted}
                 onNotify={notify}
               />
@@ -759,6 +940,8 @@ export default function App() {
                 template={template}
                 settings={settings}
                 onUpdateLocker={handleUpdateLocker}
+                onReturnLocker={handleReturnLocker}
+                onPurgeLockers={handlePurgeLockers}
                 onOpenReceipt={(student) => setReceiptStudent(student)}
                 onNotify={notify}
               />
@@ -882,14 +1065,18 @@ export default function App() {
 
       {/* Dedicated CR80 Direct-Print Container (visible ONLY when printing to Magicard Prima 4) */}
       <div className="hidden cr80-print-root">
-        {printBatch.map((student) => (
-          <IdCardPreview
-            key={student.id}
-            student={student}
-            template={template}
-            forPrint={true}
-          />
-        ))}
+        {printCalibration ? (
+          <Cr80CalibrationCard schoolName={template.schoolName} />
+        ) : (
+          printBatch.map((student) => (
+            <IdCardPreview
+              key={student.id}
+              student={student}
+              template={template}
+              forPrint={true}
+            />
+          ))
+        )}
       </div>
     </>
   );

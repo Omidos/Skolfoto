@@ -1,16 +1,18 @@
 import {
   AppSettings,
   CardTemplate,
+  DailyBackupRecord,
   DEFAULT_APP_SETTINGS,
   DEFAULT_CARD_TEMPLATE,
   Student,
 } from '../types';
 
 const DB_NAME = 'skolkortet-local-db';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 const STORE_STUDENTS = 'students';
 const STORE_SETTINGS = 'settings';
 const STORE_HANDLES = 'handles';
+const STORE_DAILY_BACKUPS = 'dailyBackups';
 
 let dbPromise: Promise<IDBDatabase> | null = null;
 
@@ -31,6 +33,9 @@ function openDb(): Promise<IDBDatabase> {
       }
       if (!db.objectStoreNames.contains(STORE_HANDLES)) {
         db.createObjectStore(STORE_HANDLES, { keyPath: 'key' });
+      }
+      if (!db.objectStoreNames.contains(STORE_DAILY_BACKUPS)) {
+        db.createObjectStore(STORE_DAILY_BACKUPS, { keyPath: 'date' });
       }
     };
 
@@ -67,6 +72,14 @@ export async function getAllStudents(): Promise<Student[]> {
     if (ln !== 0) return ln;
     return a.firstName.localeCompare(b.firstName, 'sv');
   });
+}
+
+export async function getStudentById(id: string): Promise<Student | undefined> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_STUDENTS, 'readonly');
+  return reqToPromise(
+    tx.objectStore(STORE_STUDENTS).get(id) as IDBRequest<Student | undefined>
+  );
 }
 
 export async function putStudent(student: Student): Promise<void> {
@@ -305,4 +318,173 @@ export async function importFullBackupJson(jsonText: string): Promise<{
     await saveAppSettings({ ...DEFAULT_APP_SETTINGS, ...parsed.appSettings });
   }
   return { studentsCount: parsed.students.length };
+}
+
+// ============================================================================
+// Automatic Daily Backups (YYYY-MM-DD) with 100-Day Retention
+// ============================================================================
+
+export function getLocalDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+function getCutoffDateKey(retentionDays: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() - Math.max(1, retentionDays));
+  return getLocalDateKey(d);
+}
+
+export async function listDailyBackups(): Promise<DailyBackupRecord[]> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_DAILY_BACKUPS, 'readonly');
+  const items = await reqToPromise(
+    tx.objectStore(STORE_DAILY_BACKUPS).getAll() as IDBRequest<DailyBackupRecord[]>
+  );
+  return items.sort((a, b) => b.date.localeCompare(a.date));
+}
+
+export async function deleteDailyBackup(date: string): Promise<void> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_DAILY_BACKUPS, 'readwrite');
+  tx.objectStore(STORE_DAILY_BACKUPS).delete(date);
+  await txDone(tx);
+}
+
+/**
+ * Ensures one lightweight daily backup exists for today's calendar date (YYYY-MM-DD)
+ * without overwriting an existing backup for today, and prunes backups older than
+ * `retentionDays` (default 100 days).
+ */
+export async function ensureDailyBackup(retentionDays = 100): Promise<{
+  created: boolean;
+  date: string;
+  prunedCount: number;
+  totalBackups: number;
+}> {
+  const today = getLocalDateKey();
+  const cutoff = getCutoffDateKey(retentionDays);
+  const db = await openDb();
+
+  // Read existing daily backup keys and check if today's backup already exists
+  const existingBackups = await listDailyBackups();
+  const hasToday = existingBackups.some((b) => b.date === today);
+
+  // Prune records older than retentionDays
+  const expiredDates = existingBackups
+    .filter((b) => b.date < cutoff)
+    .map((b) => b.date);
+
+  if (expiredDates.length > 0) {
+    const pruneTx = db.transaction(STORE_DAILY_BACKUPS, 'readwrite');
+    const store = pruneTx.objectStore(STORE_DAILY_BACKUPS);
+    for (const oldDate of expiredDates) {
+      store.delete(oldDate);
+    }
+    await txDone(pruneTx);
+  }
+
+  let created = false;
+  if (!hasToday) {
+    const [students, cardTemplate, appSettings] = await Promise.all([
+      getAllStudents(),
+      getCardTemplate(),
+      getAppSettings(),
+    ]);
+
+    if (students.length > 0) {
+      // Store lightweight records in daily backups: omit heavy raw photo/receipt blobs
+      // while preserving filename references, thumbnails, lockers, PINs, and history.
+      const lightweightStudents: Student[] = students.map((s) => ({
+        ...s,
+        photoDataUrl: undefined,
+        receiptImageDataUrl: undefined,
+      }));
+
+      const payload: FullBackupPayload = {
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        students: lightweightStudents,
+        cardTemplate,
+        appSettings,
+      };
+      const payloadJson = JSON.stringify(payload);
+      const record: DailyBackupRecord = {
+        date: today,
+        createdAt: payload.exportedAt,
+        createdBy: appSettings.operatorName || 'Expedition',
+        studentCount: students.length,
+        photoCount: students.filter((s) => Boolean(s.photoDataUrl || s.photoFilename)).length,
+        lockerCount: students.filter((s) => Boolean(s.lockerNumber.trim())).length,
+        sizeBytes: new Blob([payloadJson]).size,
+        payloadJson,
+      };
+
+      const writeTx = db.transaction(STORE_DAILY_BACKUPS, 'readwrite');
+      writeTx.objectStore(STORE_DAILY_BACKUPS).put(record);
+      await txDone(writeTx);
+      created = true;
+    }
+  }
+
+  const remaining = await listDailyBackups();
+  return {
+    created,
+    date: today,
+    prunedCount: expiredDates.length,
+    totalBackups: remaining.length,
+  };
+}
+
+/**
+ * Restores a stored daily backup while preserving any currently stored full-resolution
+ * portraits and receipt images for matching student IDs.
+ */
+export async function restoreDailyBackup(date: string): Promise<{
+  studentsCount: number;
+  preservedPhotos: number;
+}> {
+  const db = await openDb();
+  const tx = db.transaction(STORE_DAILY_BACKUPS, 'readonly');
+  const record = await reqToPromise(
+    tx.objectStore(STORE_DAILY_BACKUPS).get(date) as IDBRequest<DailyBackupRecord | undefined>
+  );
+  if (!record) {
+    throw new Error(`Hittade ingen daglig säkerhetskopia för ${date}.`);
+  }
+
+  const parsed = JSON.parse(record.payloadJson) as Partial<FullBackupPayload>;
+  if (!Array.isArray(parsed.students)) {
+    throw new Error('Daglig säkerhetskopia saknar giltig elevlista.');
+  }
+
+  const currentStudents = await getAllStudents();
+  const currentMap = new Map(currentStudents.map((s) => [s.id, s]));
+  let preservedPhotos = 0;
+
+  const merged: Student[] = parsed.students.map((s) => {
+    const existing = currentMap.get(s.id);
+    const photoDataUrl = s.photoDataUrl || existing?.photoDataUrl || s.photoThumbDataUrl;
+    const receiptImageDataUrl = s.receiptImageDataUrl || existing?.receiptImageDataUrl;
+    if (!s.photoDataUrl && existing?.photoDataUrl) preservedPhotos++;
+    return {
+      ...s,
+      photoDataUrl,
+      receiptImageDataUrl,
+    };
+  });
+
+  await clearAllStudents();
+  await putStudentsBatch(merged);
+
+  if (parsed.cardTemplate) {
+    await saveCardTemplate({ ...DEFAULT_CARD_TEMPLATE, ...parsed.cardTemplate });
+  }
+  if (parsed.appSettings) {
+    await saveAppSettings({ ...DEFAULT_APP_SETTINGS, ...parsed.appSettings });
+  }
+
+  return { studentsCount: merged.length, preservedPhotos };
 }

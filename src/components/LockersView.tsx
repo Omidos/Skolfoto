@@ -1,13 +1,18 @@
 import { useMemo, useState } from 'react';
 import {
   AlertTriangle,
+  Archive,
   Camera,
+  Check,
   CheckCircle2,
+  Copy,
   Dices,
   Eye,
   EyeOff,
   FileDown,
+  History,
   PenLine,
+  RotateCcw,
   Save,
   Search,
 } from 'lucide-react';
@@ -15,18 +20,31 @@ import {
   AppSettings,
   CardTemplate,
   formatSvDate,
+  formatSvDateTime,
   generateRandomPin,
+  LockerLogAction,
   Student,
 } from '../types';
+import { useCopyFeedback } from '../lib/clipboard';
 import { exportLockerReportPdf, exportSingleReceiptPdf } from '../lib/pdfExport';
 
 type LockerFilter = 'all' | 'unreceipted' | 'receipted' | 'unassigned';
+
+const LOG_ACTION_LABELS: Record<LockerLogAction, string> = {
+  tilldelad: 'Tilldelat',
+  uppdaterad: 'Uppdaterat',
+  kvitterad: 'Kvitterat',
+  aterlamnad: 'Återlämnat',
+  rensad: 'Rensat',
+};
 
 interface LockersViewProps {
   students: Student[];
   template: CardTemplate;
   settings: AppSettings;
   onUpdateLocker: (studentId: string, lockerNumber: string, lockerPin: string) => Promise<void>;
+  onReturnLocker: (studentId: string) => Promise<void>;
+  onPurgeLockers: (studentIds: string[], note?: string) => Promise<void>;
   onOpenReceipt: (student: Student) => void;
   onNotify: (type: 'success' | 'error' | 'info', text: string) => void;
 }
@@ -36,6 +54,8 @@ export function LockersView({
   template,
   settings,
   onUpdateLocker,
+  onReturnLocker,
+  onPurgeLockers,
   onOpenReceipt,
   onNotify,
 }: LockersViewProps) {
@@ -50,6 +70,13 @@ export function LockersView({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editLocker, setEditLocker] = useState('');
   const [editPin, setEditPin] = useState('');
+
+  // Lifecycle & clipboard state
+  const [confirmReturnId, setConfirmReturnId] = useState<string | null>(null);
+  const [expandedLogId, setExpandedLogId] = useState<string | null>(null);
+  const [confirmPurgeOpen, setConfirmPurgeOpen] = useState(false);
+  const [purging, setPurging] = useState(false);
+  const { copiedKey, copy } = useCopyFeedback();
 
   const classes = useMemo(() => {
     const set = new Set<string>();
@@ -142,6 +169,22 @@ export function LockersView({
       template.primaryColor
     );
     onNotify('success', `Skåprapport (PDF) exporterad för ${filtered.length} elever.`);
+  };
+
+  const activeAssignedInFiltered = useMemo(
+    () =>
+      filtered.filter(
+        (s) => Boolean(s.lockerNumber.trim()) || Boolean(s.lockerPin.trim()) || s.receiptStatus === 'kvitterad'
+      ),
+    [filtered]
+  );
+
+  const buildReceiptCopyText = (s: Student) => {
+    const statusLabel =
+      s.receiptStatus === 'kvitterad'
+        ? `Kvitterad (${s.receiptMethod === 'foto' ? 'foto' : 'signatur'} ${formatSvDateTime(s.receiptSignedAt)})`
+        : 'Ej kvitterad';
+    return `${s.firstName} ${s.lastName} (${s.className || '—'}, ${s.id}) | Skåp: ${s.lockerNumber || '—'} | PIN: ${s.lockerPin || '—'} | ${statusLabel}`;
   };
 
   if (students.length === 0) {
@@ -237,8 +280,68 @@ export function LockersView({
               <FileDown className="w-3.5 h-3.5" />
               Skåprapport PDF
             </button>
+
+            <button
+              type="button"
+              disabled={activeAssignedInFiltered.length === 0}
+              onClick={() => setConfirmPurgeOpen((v) => !v)}
+              title="Arkivera och rensa skåp, PIN och kvittenser för nuvarande urval"
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 text-xs font-medium text-slate-700 bg-white border border-slate-300 hover:bg-slate-50 disabled:opacity-45 rounded-md whitespace-nowrap"
+            >
+              <Archive className="w-3.5 h-3.5" />
+              Terminsrensa
+            </button>
           </div>
         </div>
+
+        {confirmPurgeOpen && (
+          <div className="p-2.5 bg-amber-50/80 border border-amber-200 rounded-md flex flex-wrap items-center justify-between gap-2 text-xs">
+            <div className="text-amber-950">
+              Rensa skåpnummer, PIN och kvittens för{' '}
+              <strong className="font-mono tabular-nums">{activeAssignedInFiltered.length}</strong>{' '}
+              elever i {classFilter === 'ALL' ? 'aktuellt urval' : `klass ${classFilter}`}? Elevkort
+              &amp; foton sparas.
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <button
+                type="button"
+                onClick={() => void handleExportReport()}
+                className="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-slate-800 bg-white border border-slate-300 hover:bg-slate-50 rounded"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                Exportera PDF först
+              </button>
+              <button
+                type="button"
+                disabled={purging}
+                onClick={async () => {
+                  setPurging(true);
+                  try {
+                    await onPurgeLockers(
+                      activeAssignedInFiltered.map((s) => s.id),
+                      classFilter === 'ALL'
+                        ? 'Terminsrensning (urval)'
+                        : `Terminsrensning klass ${classFilter}`
+                    );
+                    setConfirmPurgeOpen(false);
+                  } finally {
+                    setPurging(false);
+                  }
+                }}
+                className="px-2.5 py-1 text-xs font-medium text-white bg-amber-700 hover:bg-amber-800 disabled:opacity-50 rounded"
+              >
+                {purging ? 'Rensar...' : 'Bekräfta rensning'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setConfirmPurgeOpen(false)}
+                className="px-2 py-1 text-xs text-slate-600 hover:text-slate-900"
+              >
+                Avbryt
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Single-Line Compact Locker Summary */}
         <div className="pt-1.5 border-t border-slate-100 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[11px] text-slate-500">
@@ -351,7 +454,7 @@ export function LockersView({
                           </button>
                         </div>
                       ) : s.lockerPin ? (
-                        <div className="inline-flex items-center gap-1.5">
+                        <div className="inline-flex items-center gap-1">
                           <span className="font-mono tabular-nums text-xs text-slate-800">
                             {pinVisible ? s.lockerPin : '••••'}
                           </span>
@@ -367,6 +470,21 @@ export function LockersView({
                               <Eye className="w-3.5 h-3.5" />
                             )}
                           </button>
+                          <button
+                            type="button"
+                            onClick={() => void copy(`pin-${s.id}`, s.lockerPin)}
+                            title="Kopiera PIN-kod"
+                            className="inline-flex items-center gap-0.5 px-1 py-0.5 text-[11px] text-slate-400 hover:text-[#1B365D] rounded"
+                          >
+                            {copiedKey === `pin-${s.id}` ? (
+                              <span className="inline-flex items-center gap-0.5 text-emerald-700 font-medium">
+                                <Check className="w-3 h-3" />
+                                Kopierad
+                              </span>
+                            ) : (
+                              <Copy className="w-3 h-3" />
+                            )}
+                          </button>
                         </div>
                       ) : (
                         <button
@@ -379,24 +497,67 @@ export function LockersView({
                       )}
                     </td>
 
-                    {/* Receipt Status */}
+                    {/* Receipt Status & Lifecycle Log */}
                     <td className="py-2.5 px-3 whitespace-nowrap">
-                      {s.receiptStatus === 'kvitterad' ? (
-                        <div className="inline-flex items-center gap-2">
-                          <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            Kvitterad
-                          </span>
-                          <span className="text-[11px] text-slate-500">
-                            · {s.receiptMethod === 'foto' ? 'Foto' : 'Signatur'} ·{' '}
-                            <span className="font-mono tabular-nums">
-                              {formatSvDate(s.receiptSignedAt)}
+                      <div className="space-y-0.5">
+                        {s.receiptStatus === 'kvitterad' ? (
+                          <div className="inline-flex items-center gap-1.5">
+                            <span className="inline-flex items-center gap-1 text-xs font-medium text-emerald-700">
+                              <CheckCircle2 className="w-3.5 h-3.5" />
+                              Kvitterad
                             </span>
-                          </span>
-                        </div>
-                      ) : (
-                        <span className="text-xs text-amber-700 font-medium">Ej kvitterad</span>
-                      )}
+                            <span className="text-[11px] text-slate-500">
+                              · {s.receiptMethod === 'foto' ? 'Foto' : 'Signatur'} ·{' '}
+                              <span className="font-mono tabular-nums">
+                                {formatSvDate(s.receiptSignedAt)}
+                              </span>
+                            </span>
+                          </div>
+                        ) : (
+                          <span className="text-xs text-amber-700 font-medium">Ej kvitterad</span>
+                        )}
+
+                        {(s.lockerUpdatedAt || (s.lockerHistory && s.lockerHistory.length > 0)) && (
+                          <div className="flex items-center gap-1.5 text-[10px] text-slate-400">
+                            {s.lockerUpdatedAt && (
+                              <span>
+                                Uppd. {formatSvDate(s.lockerUpdatedAt)}
+                                {s.lockerUpdatedBy ? ` · ${s.lockerUpdatedBy}` : ''}
+                              </span>
+                            )}
+                            {s.lockerHistory && s.lockerHistory.length > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedLogId((prev) => (prev === s.id ? null : s.id))
+                                }
+                                className="inline-flex items-center gap-0.5 text-slate-500 hover:text-[#1B365D]"
+                                title="Visa händelselogg för skåp"
+                              >
+                                <History className="w-3 h-3" />
+                                Logg ({s.lockerHistory.length})
+                              </button>
+                            )}
+                          </div>
+                        )}
+
+                        {expandedLogId === s.id && s.lockerHistory && s.lockerHistory.length > 0 && (
+                          <div className="mt-1.5 p-2 bg-slate-50 border border-slate-200 rounded text-[11px] space-y-1 max-w-[260px] whitespace-normal">
+                            {s.lockerHistory.slice(0, 5).map((entry, idx) => (
+                              <div key={`${entry.timestamp}-${idx}`} className="text-slate-600 leading-snug">
+                                <span className="font-medium text-slate-800">
+                                  {LOG_ACTION_LABELS[entry.action]}
+                                </span>
+                                {entry.lockerNumber ? ` (${entry.lockerNumber})` : ''} ·{' '}
+                                <span className="font-mono text-[10px] text-slate-500">
+                                  {formatSvDateTime(entry.timestamp)}
+                                </span>{' '}
+                                · {entry.by}
+                              </div>
+                            ))}
+                          </div>
+                        )}
+                      </div>
                     </td>
 
                     {/* Actions */}
@@ -419,8 +580,29 @@ export function LockersView({
                             Avbryt
                           </button>
                         </div>
+                      ) : confirmReturnId === s.id ? (
+                        <div className="inline-flex items-center gap-1.5">
+                          <span className="text-[11px] text-amber-800">Återlämna &amp; rensa?</span>
+                          <button
+                            type="button"
+                            onClick={async () => {
+                              await onReturnLocker(s.id);
+                              setConfirmReturnId(null);
+                            }}
+                            className="px-2 py-1 text-[11px] font-medium text-white bg-amber-700 hover:bg-amber-800 rounded"
+                          >
+                            Ja
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setConfirmReturnId(null)}
+                            className="px-1.5 py-1 text-[11px] text-slate-600 hover:text-slate-900"
+                          >
+                            Nej
+                          </button>
+                        </div>
                       ) : (
-                        <div className="inline-flex items-center gap-2">
+                        <div className="inline-flex items-center gap-1.5">
                           <button
                             type="button"
                             onClick={() => startInlineEdit(s)}
@@ -431,7 +613,7 @@ export function LockersView({
                           <button
                             type="button"
                             onClick={() => onOpenReceipt(s)}
-                            className={`inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
+                            className={`inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-md transition-colors whitespace-nowrap ${
                               s.receiptStatus === 'kvitterad'
                                 ? 'text-slate-700 bg-white border border-slate-300 hover:bg-slate-50'
                                 : 'text-white bg-[#1B365D] hover:bg-[#142847]'
@@ -453,6 +635,20 @@ export function LockersView({
                               </>
                             )}
                           </button>
+                          {(s.lockerNumber.trim() || s.lockerPin.trim()) && (
+                            <button
+                              type="button"
+                              onClick={() => void copy(`rcpt-${s.id}`, buildReceiptCopyText(s))}
+                              title="Kopiera skåp-, PIN- och kvittouppgifter"
+                              className="p-1.5 rounded text-slate-500 hover:text-[#1B365D] hover:bg-slate-100"
+                            >
+                              {copiedKey === `rcpt-${s.id}` ? (
+                                <Check className="w-3.5 h-3.5 text-emerald-700" />
+                              ) : (
+                                <Copy className="w-3.5 h-3.5" />
+                              )}
+                            </button>
+                          )}
                           {s.receiptStatus === 'kvitterad' && (
                             <button
                               type="button"
@@ -468,6 +664,16 @@ export function LockersView({
                               className="p-1.5 rounded text-slate-500 hover:text-[#1B365D] hover:bg-slate-100"
                             >
                               <FileDown className="w-4 h-4" />
+                            </button>
+                          )}
+                          {(s.lockerNumber.trim() || s.lockerPin.trim() || s.receiptStatus === 'kvitterad') && (
+                            <button
+                              type="button"
+                              onClick={() => setConfirmReturnId(s.id)}
+                              title="Återlämna skåp och rensa PIN & kvittens"
+                              className="p-1.5 rounded text-slate-400 hover:text-amber-700 hover:bg-amber-50"
+                            >
+                              <RotateCcw className="w-3.5 h-3.5" />
                             </button>
                           )}
                         </div>

@@ -424,3 +424,234 @@ export async function exportIdCardsPdf(
 
   doc.save(`idkort_a4_ark_${new Date().toISOString().slice(0, 10)}.pdf`);
 }
+
+/**
+ * Generates an exact millimeter-scaled print calibration / scale-check PDF
+ * for verifying browser/driver 100% scale and 0 mm margins before batch printing.
+ */
+export function exportPrintCalibrationPdf(mode: 'cr80' | 'a4', schoolName: string): void {
+  const stamp = new Date().toISOString().slice(0, 10);
+
+  if (mode === 'cr80') {
+    const doc = new jsPDF({
+      orientation: 'landscape',
+      unit: 'mm',
+      format: [85.6, 54],
+    });
+
+    // Exact outer CR80 boundary (85.6 x 54 mm)
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(0.25);
+    doc.rect(0.2, 0.2, 85.2, 53.6, 'S');
+
+    // 2 mm Magicard Prima 4 safe-zone border
+    doc.setDrawColor(0, 104, 55);
+    doc.setLineWidth(0.2);
+    doc.setLineDashPattern([1.5, 1], 0);
+    doc.rect(2, 2, 81.6, 50, 'S');
+    doc.setLineDashPattern([], 0);
+
+    // Center crosshair
+    const cx = 42.8;
+    const cy = 27;
+    doc.setDrawColor(148, 163, 184);
+    doc.setLineWidth(0.15);
+    doc.line(cx - 5, cy, cx + 5, cy);
+    doc.line(cx, cy - 5, cx, cy + 5);
+
+    // Corner alignment ticks (2 mm inset)
+    doc.setDrawColor(27, 54, 93);
+    doc.setLineWidth(0.3);
+    const corners: [number, number, number, number][] = [
+      [2, 2, 1, 1],
+      [83.6, 2, -1, 1],
+      [2, 52, 1, -1],
+      [83.6, 52, -1, -1],
+    ];
+    corners.forEach(([x, y, dx, dy]) => {
+      doc.line(x, y, x + dx * 4, y);
+      doc.line(x, y, x, y + dy * 4);
+    });
+
+    // Header text
+    doc.setTextColor(15, 23, 42);
+    doc.setFont('helvetica', 'bold');
+    doc.setFontSize(8.5);
+    doc.text('KALIBRERINGSKORT · CR80 (85,6 × 54 mm)', 6, 9);
+
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(6.5);
+    doc.setTextColor(71, 85, 105);
+    doc.text(`${schoolName || 'Skolkortet'} · Magicard Prima 4 · ${stamp}`, 6, 13.5);
+
+    // 50 mm horizontal scale verification bar
+    const barX = 17.8;
+    const barY = 21;
+    doc.setDrawColor(15, 23, 42);
+    doc.setLineWidth(0.3);
+    doc.line(barX, barY, barX + 50, barY);
+    for (let mm = 0; mm <= 50; mm += 5) {
+      const tickH = mm % 10 === 0 ? 2.4 : 1.3;
+      doc.line(barX + mm, barY - tickH, barX + mm, barY + tickH);
+    }
+    doc.setFontSize(6);
+    doc.setTextColor(15, 23, 42);
+    doc.text('0', barX, barY + 5, { align: 'center' });
+    doc.text('25 mm', barX + 25, barY + 5, { align: 'center' });
+    doc.text('50 mm', barX + 50, barY + 5, { align: 'center' });
+
+    // 20 mm vertical scale verification bar on left
+    const vX = 8;
+    const vY = 20;
+    doc.line(vX, vY, vX, vY + 20);
+    for (let mm = 0; mm <= 20; mm += 5) {
+      const tickW = mm % 10 === 0 ? 1.8 : 1;
+      doc.line(vX - tickW, vY + mm, vX + tickW, vY + mm);
+    }
+    doc.setFontSize(5.5);
+    doc.text('20 mm', vX, vY + 23.5, { align: 'center' });
+
+    // Verification checklist
+    doc.setFontSize(6.2);
+    doc.setTextColor(51, 65, 85);
+    doc.text('Skala: 100 % (Faktisk storlek) · Marginaler: 0 mm (Inga)', 42.8, 39.5, {
+      align: 'center',
+    });
+    doc.text('Streckad grön ram = 2 mm säkerhetszon. Kontrollmät 50 mm-linjalen.', 42.8, 43.5, {
+      align: 'center',
+    });
+    doc.text('Bakgrundsgrafik: På · Liggande orientering (85,6 × 54 mm)', 42.8, 47.5, {
+      align: 'center',
+    });
+
+    doc.save(`kalibrering_cr80_prima4_${stamp}.pdf`);
+    return;
+  }
+
+  // A4 Calibration & Scale-Check Sheet
+  const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+  const pageW = 210;
+  const pageH = 297;
+
+  // 10 mm A4 printable margin check frame
+  doc.setDrawColor(148, 163, 184);
+  doc.setLineWidth(0.25);
+  doc.setLineDashPattern([2, 1.5], 0);
+  doc.rect(10, 10, pageW - 20, pageH - 20, 'S');
+  doc.setLineDashPattern([], 0);
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(14);
+  doc.text('Utskriftskalibrering & Skalkontroll (A4 + CR80)', 18, 24);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9.5);
+  doc.setTextColor(71, 85, 105);
+  doc.text(
+    `${schoolName || 'Skolkortet'} · Genererad ${stamp} · Kontrollera 100 % skala innan batchutskrift`,
+    18,
+    31
+  );
+
+  // 100 mm Horizontal Ruler
+  const rX = 18;
+  const rY = 50;
+  doc.setDrawColor(15, 23, 42);
+  doc.setLineWidth(0.35);
+  doc.line(rX, rY, rX + 100, rY);
+  for (let mm = 0; mm <= 100; mm += 5) {
+    const tickH = mm % 10 === 0 ? 4 : 2.2;
+    doc.line(rX + mm, rY - tickH, rX + mm, rY + tickH);
+    if (mm % 20 === 0) {
+      doc.setFontSize(7.5);
+      doc.setTextColor(15, 23, 42);
+      doc.text(`${mm}`, rX + mm, rY + 8, { align: 'center' });
+    }
+  }
+  doc.setFontSize(8.5);
+  doc.setTextColor(51, 65, 85);
+  doc.text('Horisontell kontrollinjal: ska mäta exakt 100 mm (10,0 cm)', rX, rY - 7);
+
+  // 50 mm Vertical Ruler
+  const vrX = 148;
+  const vrY = 46;
+  doc.line(vrX, vrY, vrX, vrY + 50);
+  for (let mm = 0; mm <= 50; mm += 5) {
+    const tickW = mm % 10 === 0 ? 3.5 : 2;
+    doc.line(vrX - tickW, vrY + mm, vrX + tickW, vrY + mm);
+    if (mm % 10 === 0) {
+      doc.setFontSize(7.5);
+      doc.text(`${mm} mm`, vrX + 6, vrY + mm + 1);
+    }
+  }
+  doc.setFontSize(8.5);
+  doc.text('Vertikal 50 mm-linjal', vrX - 6, vrY - 4);
+
+  // Actual-Size CR80 Test Box (85.6 x 54 mm) with crop marks
+  const boxX = 18;
+  const boxY = 82;
+  const cardW = 85.6;
+  const cardH = 54;
+  doc.setDrawColor(27, 54, 93);
+  doc.setLineWidth(0.35);
+  doc.rect(boxX, boxY, cardW, cardH, 'S');
+  doc.setDrawColor(0, 104, 55);
+  doc.setLineWidth(0.2);
+  doc.setLineDashPattern([1.5, 1], 0);
+  doc.rect(boxX + 2, boxY + 2, cardW - 4, cardH - 4, 'S');
+  doc.setLineDashPattern([], 0);
+
+  // Crop marks around CR80 test box
+  doc.setDrawColor(100, 116, 139);
+  doc.setLineWidth(0.25);
+  const m = 4;
+  doc.line(boxX - m, boxY, boxX - 1, boxY);
+  doc.line(boxX, boxY - m, boxX, boxY - 1);
+  doc.line(boxX + cardW + 1, boxY, boxX + cardW + m, boxY);
+  doc.line(boxX + cardW, boxY - m, boxX + cardW, boxY - 1);
+  doc.line(boxX - m, boxY + cardH, boxX - 1, boxY + cardH);
+  doc.line(boxX, boxY + cardH + 1, boxX, boxY + cardH + m);
+  doc.line(boxX + cardW + 1, boxY + cardH, boxX + cardW + m, boxY + cardH);
+  doc.line(boxX + cardW, boxY + cardH + 1, boxX + cardW, boxY + cardH + m);
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('CR80-referensram: 85,6 × 54,0 mm', boxX + cardW / 2, boxY + 24, { align: 'center' });
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(8);
+  doc.setTextColor(71, 85, 105);
+  doc.text('Lägg ett fysiskt plastkort över rutan för snabb kontroll', boxX + cardW / 2, boxY + 31, {
+    align: 'center',
+  });
+  doc.text('Grön streckad ram = 2 mm säkerhetszon', boxX + cardW / 2, boxY + 37, {
+    align: 'center',
+  });
+
+  // Checklist Box
+  const listY = 154;
+  doc.setDrawColor(226, 232, 240);
+  doc.setFillColor(248, 250, 252);
+  doc.roundedRect(18, listY, pageW - 36, 48, 2, 2, 'FD');
+
+  doc.setTextColor(15, 23, 42);
+  doc.setFont('helvetica', 'bold');
+  doc.setFontSize(10);
+  doc.text('Checklista före utskrift', 24, listY + 10);
+
+  doc.setFont('helvetica', 'normal');
+  doc.setFontSize(9);
+  doc.setTextColor(51, 65, 85);
+  const items = [
+    '1. Skriv ut med Skala: 100 % / Faktisk storlek (stäng av "Anpassa till sida").',
+    '2. För Magicard Prima 4 direktutskrift: välj papper CR80 (85,6 × 54 mm), marginaler 0 mm och Bakgrundsgrafik: På.',
+    '3. För A4-klassfotokataloger: kontrollera att den streckade yttre 10 mm-ramen syns helt på alla fyra sidor.',
+    '4. Kontrollmät 100 mm-linjalen ovan — avvikelse > 1 mm innebär att webbläsaren eller drivrutinen skalar om sidan.',
+  ];
+  items.forEach((line, i) => {
+    doc.text(line, 24, listY + 19 + i * 7);
+  });
+
+  doc.save(`kalibrering_a4_${stamp}.pdf`);
+}
