@@ -1,4 +1,5 @@
 # Skol-ID — Lokalt Elevregister, ID-kort & Skåphantering
+# OBS. alla bilder och uppgifter här är Ai genererade. Inga riktiga uppgifter finns här
 
 **Skolkortet** är ett modernt, 100 % lokalt elevregister för skolor och gymnasier (förkonfigurerat för **Malmö Neptunigymnasium**) byggt med React, TypeScript och Tailwind CSS. All elevdata, alla elevfoton och alla skåpkvittenser lagras lokalt på datorn i **IndexedDB** — helt utan krav på extern server eller molntjänst.
 
