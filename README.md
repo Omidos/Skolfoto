@@ -15,8 +15,8 @@ Samtliga skärmdumpar nedan visar fiktiva demodata.
 ### Elevregister — Kompakt fotogalleri (standardvy), filter & A4-PDF
 ![Elevregister med kompakt fotogalleri som standardvy, klassfilter och enkel sammanfattningsrad](docs/screenshots/elevregister.jpg)
 
-### Apple TV-inspirerad bildzoom (Lightbox)
-![Inzoomat elevfoto med Apple TV-inspirerad ljuseffekt, bläddring och snabbknappar](docs/screenshots/bildzoom-appletv.jpg)
+### Mjuk och modern bildzoom (Lightbox)
+![Inzoomat elevfoto med diskret ljuseffekt, bläddring och snabbknappar](docs/screenshots/bildzoom-appletv.jpg)
 
 ### Fotostudio — Direktfotografering via webbkamera
 ![Fotostudio med elevkö, 3:4-ansiktsguide och direktkamerafångst](docs/screenshots/fotostudio.jpg)
@@ -34,7 +34,7 @@ Samtliga skärmdumpar nedan visar fiktiva demodata.
 ### Elevregister, Kompakt Fotogalleri & A4-utskrift för lärare
 - **Snabbsökning & filtrering:** Sök i realtid på elevnamn, klass, elev-ID (`UTB...`), e-post eller skåpnummer. Filtrera på klass samt status (*Alla*, *Saknar foto*, *Saknar skåp*, *Ej kvitterad*, *Klara*).
 - **Kompakt Fotogalleri som standard & Tabellvy:** Elevregistret öppnas direkt i det kompakta fotogalleriet (6–8 passfoton per rad på datorskärm) med slimmad topp- och filterlist så elevbilderna syns direkt högst upp utan skrollning. Växla enkelt till tabellvy vid behov.
-- **Apple TV-inspirerad bildzoom (Lightbox):** Klicka på valfri elevbild (i fotogalleriet, tabellen eller elevkortet) för en mjuk fjädrande zoomeffekt från miniatyrbilden med 3D-lutning, ljusskimmer och piltangentsbläddring mellan klasskamraterna.
+- **Mjuk och modern bildzoom (Lightbox):** Klicka på valfri elevbild (i fotogalleriet, tabellen eller elevkortet) för en mjuk fjädrande zoomeffekt från miniatyrbilden med 3D-lutning, ljusskimmer och piltangentsbläddring mellan klasskamraterna.
 - **Centrerad Elev-popup:** Klicka på elevens namn för att öppna hela elevkortet som en centrerad popup-modal med alla uppgifter, foto, skåp, PIN-generator och snabbknappar.
 - **UTB + initialer som Elev-ID:** Automatiskt förslag av 6-teckens Elev-ID enligt skolstandard (t.ex. `UTBAHG` för Astrid Holmberg) när nya elever skapas eller importeras utan ID.
 - **1-sida A4-PDF för lärare & CSV-export:** Exportera vald klass som en kompakt **A4-fotokatalog** (upp till 30 elever per ark, eller 35 för större klasser — så hela klassen får plats på ett enda A4-papper) eller som svensk CSV-fil (UTF-8 med BOM).
@@ -97,10 +97,10 @@ Du behöver **inte** längre använda gamla, instabila ID-kortprogram (t.ex. äl
 ### v1.4 — Kompakt topp utan onödig skroll & Fotogalleri som standard
 - **Fotogalleri som standardvy:** Elevregistret startar nu direkt i det kompakta fotogalleriet så lärare och administratörer direkt ser elevernas foton.
 - **Slimmad topp- och filterlist:** De stora statistikrutorna ovanför listorna i *Elevregister* och *Skåp & Kvittenser* har ersatts med en tunn sammanfattningsrad direkt i verktygsfältet, vilket lyfter upp innehållet direkt i bild utan skrollning.
-- **Uppdaterade skärmdumpar:** Nya skärmdumpar för det kompakta fotogalleriet, Apple TV-bildzoomen, demokortet och den centrerade kvittenspopupen.
+- **Uppdaterade skärmdumpar:** Nya skärmdumpar för det kompakta fotogalleriet, den mjuka bildzoomen, demokortet och den centrerade kvittenspopupen.
 
-### v1.3 — Apple TV-bildzoom, centrerad elev-popup, 40 elever & 1-sida A4 för lärare
-- **Apple TV-inspirerad bildzoom (Lightbox):** Klick på valfritt elevfoto öppnar nu en inzoomad popup som animeras mjukt ut från den klickade bilden, med 3D-lutning vid musrörelse, diskret ljusskimmer och piltangentsbläddring genom hela klassen.
+### v1.3 — modern bildzoom, centrerad elev-popup, 40 elever & 1-sida A4 för lärare
+- **Mjuk och modern bildzoom (Lightbox):** Klick på valfritt elevfoto öppnar nu en inzoomad popup som animeras mjukt ut från den klickade bilden, med 3D-lutning vid musrörelse, diskret ljusskimmer och piltangentsbläddring genom hela klassen.
 - **Centrerad Elev-popup:** Klick på elevens namn öppnar nu hela elevkortet som en ren centrerad popup-modal istället för sidopanel.
 - **Kompakt Fotogalleri & 1-sida A4-PDF:** Mindre passfoton i 6–8 kolumner i fotogalleriet samt ny A4-PDF för lärare (`5 × 6` = 30 elever per A4-ark, eller `5 × 7` = 35 elever för större klasser) så hela klassen ryms på en sida.
 - **UTB + initialer som Elev-ID:** Alla elever använder formatet `UTB` + initialer (t.ex. `UTBAHG`) med automatisk generering vid registrering och CSV-import.
