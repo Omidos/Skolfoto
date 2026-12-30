@@ -13,7 +13,7 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { formatSvDateTime, ReceiptMethod, Student } from '../types';
+import { formatSvDateTime, ReceiptMethod, Student, isDemoStudent } from '../types';
 import { useCopyFeedback } from '../lib/clipboard';
 import { exportSingleReceiptPdf } from '../lib/pdfExport';
 
@@ -249,7 +249,7 @@ export function ReceiptModal({
         {/* Header */}
         <div className="px-6 py-4 bg-[#1B365D] text-white flex items-center justify-between gap-4">
           <div className="min-w-0">
-            <div className="text-xs text-white/75">{schoolName} · Elevskåp &amp; PIN</div>
+            <div className="text-xs text-white/75">{schoolName} · {isDemoStudent(student) ? "Fiktiv demokvittens" : "Elevskåp & PIN"}</div>
             <h2 className="font-display font-bold text-lg truncate">
               Kvittens — {student.firstName} {student.lastName}
             </h2>

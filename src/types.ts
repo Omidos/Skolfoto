@@ -27,6 +27,8 @@ export interface DailyBackupRecord {
 }
 
 export interface Student {
+  /** Present only on the bundled fictional demo records. */
+  isDemo?: boolean;
   id: string;
   firstName: string;
   lastName: string;
@@ -80,19 +82,26 @@ export interface AppSettings {
   retentionDays: number;
 }
 
+export const DEMO_SCHOOL_NAME = 'Skolkortet Demo';
+export const DEMO_CARD_NOTICE = 'DEMO – fiktivt kort, ej giltig legitimation';
+
+export function isDemoStudent(student: Pick<Student, 'isDemo' | 'email'>): boolean {
+  return student.isDemo === true || Boolean(student.email?.toLowerCase().endsWith('@example.invalid'));
+}
+
 export const DEFAULT_CARD_TEMPLATE: CardTemplate = {
-  schoolName: 'Malmö Neptunigymnasium',
-  subtitle: 'Läsår 2026/2027',
+  schoolName: DEMO_SCHOOL_NAME,
+  subtitle: 'Fiktiv skola · Läsår 2026/2027',
   cardStyle: 'neptuni_light',
   primaryColor: '#006837',
   accentColor: '#8BB8E8',
-  logoDataUrl: '/assets/aistudio/images_dbc3b460.jpeg',
+  logoDataUrl: '/assets/demo-school.svg',
   codeType: 'qr',
   codeField: 'id',
   showClass: true,
   showValidUntil: true,
   showLocker: false,
-  footerText: 'Malmö Neptunigymnasium · Citadellsvägen 7, 211 18 Malmö · Upphittat kort lämnas till expeditionen.',
+  footerText: DEMO_CARD_NOTICE,
   bleedPreview: true,
 };
 

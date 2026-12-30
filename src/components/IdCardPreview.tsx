@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { CardTemplate, Student } from '../types';
+import { CardTemplate, Student, DEMO_CARD_NOTICE, isDemoStudent } from '../types';
 import {
   generateBarcodeDataUrl,
   generateQrDataUrl,
@@ -21,7 +21,7 @@ export function IdCardPreview({
 }: IdCardPreviewProps) {
   const [codeDataUrl, setCodeDataUrl] = useState<string>('');
   const codeValue = getCardCodeValue(student, template);
-  const isNeptuniLight = (template.cardStyle || 'neptuni_light') === 'neptuni_light';
+  const isLightLayout = (template.cardStyle || 'neptuni_light') === 'neptuni_light';
   const primary = template.primaryColor || '#006837';
   const accent = template.accentColor || '#8BB8E8';
 
@@ -57,8 +57,8 @@ export function IdCardPreview({
       }
       style={forPrint ? { width: '85.6mm', height: '54mm' } : undefined}
     >
-      {/* Subtle Neptuni Coastal Wave Motif */}
-      {isNeptuniLight && (
+      {/* Subtle wave motif */}
+      {isLightLayout && (
         <svg
           viewBox="0 0 856 540"
           preserveAspectRatio="none"
@@ -80,7 +80,7 @@ export function IdCardPreview({
 
       {/* Top Header */}
       <div className="relative z-10">
-        {isNeptuniLight ? (
+        {isLightLayout ? (
           <>
             <div className="px-[4.7%] py-[2.8%] bg-white flex items-center gap-3">
               {template.logoDataUrl && (
@@ -102,14 +102,14 @@ export function IdCardPreview({
                   className="font-display font-extrabold leading-tight truncate text-[clamp(11px,2.2cqw,18px)] tracking-tight"
                   style={{ color: primary }}
                 >
-                  {template.schoolName || 'Malmö Neptunigymnasium'}
+                  {template.schoolName || 'Skolkortet Demo'}
                 </div>
                 <div className="text-slate-500 font-medium leading-tight truncate text-[clamp(8px,1.3cqw,11px)] mt-0.5">
                   {template.subtitle || 'Elevlegitimation'}
                 </div>
               </div>
             </div>
-            {/* Dual Malmö stad / Neptuni accent stripe */}
+            {/* Two-tone accent stripe */}
             <div className="flex h-[3px] w-full">
               <div className="flex-[3]" style={{ backgroundColor: primary }} />
               <div className="flex-1" style={{ backgroundColor: accent }} />
@@ -137,7 +137,7 @@ export function IdCardPreview({
               )}
               <div className="min-w-0 flex-1">
                 <div className="font-display font-bold text-white leading-tight truncate text-[clamp(11px,2.2cqw,18px)]">
-                  {template.schoolName || 'Malmö Neptunigymnasium'}
+                  {template.schoolName || 'Skolkortet Demo'}
                 </div>
                 <div className="text-white/80 leading-tight truncate text-[clamp(8px,1.3cqw,11px)] mt-0.5">
                   {template.subtitle || 'Elevlegitimation'}
@@ -155,7 +155,7 @@ export function IdCardPreview({
         <div
           className="w-[25.5%] aspect-[3/4] self-center rounded-md overflow-hidden bg-slate-100 shrink-0 flex items-center justify-center"
           style={{
-            border: isNeptuniLight
+            border: isLightLayout
               ? `1.5px solid ${primary}33`
               : '1px solid #E2E8F0',
           }}
@@ -177,9 +177,9 @@ export function IdCardPreview({
           <div>
             <div
               className="text-[9px] font-bold tracking-wider"
-              style={{ color: isNeptuniLight ? primary : '#64748B' }}
+              style={{ color: isLightLayout ? primary : '#64748B' }}
             >
-              ELEV
+              {isDemoStudent(student) ? "DEMO · EJ GILTIGT ID" : "ELEV"}
             </div>
             <div className="font-display font-bold text-slate-900 leading-tight truncate text-[15px] sm:text-[18px] mt-0.5">
               {student.firstName} {student.lastName}
@@ -249,10 +249,10 @@ export function IdCardPreview({
       {/* Footer Strip */}
       <div
         className={`relative z-10 px-[4.7%] py-[1.6%] border-t border-slate-200/80 text-[8px] sm:text-[9px] text-slate-600 truncate ${
-          isNeptuniLight ? 'bg-[#F4F8F6]/90' : 'bg-slate-50'
+          isLightLayout ? 'bg-[#F4F8F6]/90' : 'bg-slate-50'
         }`}
       >
-        {template.footerText || 'Personligt elevkort.'}
+        {isDemoStudent(student) ? DEMO_CARD_NOTICE : template.footerText || 'Personligt elevkort.'}
       </div>
 
       {/* Optional Magicard Prima 4 Retransfer Safe-Area Guide (Screen Only) */}

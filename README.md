@@ -1,14 +1,16 @@
 # Skol-ID — Lokalt Elevregister, ID-kort & Skåphantering
 
-### <font color="red">**Observera:** Alla bilder och elevuppgifter i detta projekt är AI-genererade och helt fiktiva. De avser inte riktiga personer.</font>
+> **FIKTIVT DEMOMATERIAL:** Alla medföljande elever, elevuppgifter, foton, skola, e-postadresser, kort, PIN-koder och kvittenser är påhittade och avser inte verkliga personer eller någon verklig skola. Porträtten är AI-genererade. Demokorten är inte giltiga legitimationer. E-postadresserna använder den reserverade domänen `example.invalid`. Egna importerade uppgifter är inte del av demomaterialet. Se [demomaterial och verifiering](docs/DEMOMATERIAL.md).
 
-**Skolkortet** är ett modernt, 100 % lokalt elevregister för skolor och gymnasier (förkonfigurerat för **Malmö Neptunigymnasium**) byggt med React, TypeScript och Tailwind CSS. All elevdata, alla elevfoton och alla skåpkvittenser lagras lokalt på datorn i **IndexedDB** — helt utan krav på extern server eller molntjänst.
+**Skolkortet** är ett modernt, 100 % lokalt elevregister för skolor och gymnasier (förkonfigurerat med **Skolkortet Demo**, en fiktiv skola) byggt med React, TypeScript och Tailwind CSS. All elevdata, alla elevfoton och alla skåpkvittenser lagras lokalt på datorn i **IndexedDB** — helt utan krav på extern server eller molntjänst.
 
 Programmet är utformat för snabb administration vid terminsstart: importera elevlistor via CSV, fotografera elever direkt via webbkameran, skriv ut liggande CR80 ID-kort direkt till **Magicard Prima 4** utan krångliga kortprogram, hantera skåp och PIN-koder med digital skärmsignatur eller fotokvittens, samt skriv ut hela klassen på ett enda A4-ark för lärarna.
 
 ---
 
 ## Skärmdumpar
+
+Samtliga skärmdumpar nedan visar fiktiva demodata.
 
 ### Elevregister — Kompakt fotogalleri (standardvy), filter & A4-PDF
 ![Elevregister med kompakt fotogalleri som standardvy, klassfilter och enkel sammanfattningsrad](docs/screenshots/elevregister.jpg)
@@ -19,8 +21,8 @@ Programmet är utformat för snabb administration vid terminsstart: importera el
 ### Fotostudio — Direktfotografering via webbkamera
 ![Fotostudio med elevkö, 3:4-ansiktsguide och direktkamerafångst](docs/screenshots/fotostudio.jpg)
 
-### ID-kort & Magicard Prima 4 — Malmö Neptunigymnasium CR80-design
-![Malmö Neptunigymnasium CR80 ID-kort med Malmö-logga, UTB-ID, streckkod och Magicard Prima 4-utskrift](docs/screenshots/idkort-prima4.jpg)
+### ID-kort & Magicard Prima 4 — neutral CR80-demodesign
+![Fiktivt CR80 ID-kort med neutral demolotyp, UTB-ID, streckkod och Magicard Prima 4-utskrift](docs/screenshots/idkort-prima4.jpg)
 
 ### Skåp, PIN-koder & Digital Kvittens
 ![Kompakt skåpvy och centrerad kvittenspopup med digital skärmsignatur](docs/screenshots/skap-kvittens.jpg)
@@ -43,7 +45,7 @@ Programmet är utformat för snabb administration vid terminsstart: importera el
 - **Filuppladdning som reserv:** Ladda upp befintliga bilder om kamera saknas; bilden beskärs automatiskt till exakt 3:4-porträttformat.
 
 ### ID-kort & Magicard Prima 4
-- **Malmö Neptunigymnasium-design i CR80 (`85,6 × 54 mm`):** Ljus, modern kortdesign med **Malmö stad-logotyp** till vänster bredvid skolnamnet, ren vit vänsterkant, Malmögrön (`#006837`) + Öresundsblå (`#8BB8E8`) accentlinje, diskret kustvåg i bakgrunden och kort underrubrik (`Läsår 2026/2027`). Kan även växlas till klassisk mörk toppbanner eller valfri profilfärg i mallredigeraren.
+- **Neutral demodesign i CR80 (`85,6 × 54 mm`):** Ljus, modern kortdesign med **egen neutral demolotyp** till vänster bredvid skolnamnet, ren vit vänsterkant, skogsgrön (`#006837`) + ljusblå (`#8BB8E8`) accentlinje, diskret kustvåg i bakgrunden och kort underrubrik (`Läsår 2026/2027`). Kan även växlas till klassisk mörk toppbanner eller valfri profilfärg i mallredigeraren.
 - **Offline QR-kod & Code 128-streckkod:** Genererar skarpa koder lokalt kopplade till Elev-ID (`UTB...`), Personkod eller Skåpnummer.
 - **Skriv ut direkt till Magicard Prima 4 (utan externt kortprogram):** Kantlös `@media print`-utskrift i exakt CR80-storlek (`85,6 × 54 mm`, 0 mm marginaler) riktad direkt mot skrivarens Windows/macOS-drivrutin.
 - **CR80 PDF & A4-ark PDF:** Exportera antingen 1 kort per CR80-sida (för utskrift via PDF-läsare till Prima 4) eller A4-ark med 8 kort/sida och skärmärken.
@@ -87,10 +89,15 @@ Du behöver **inte** längre använda gamla, instabila ID-kortprogram (t.ex. äl
 
 ## Nyheter & Ändringslogg (Changelog)
 
+### Integritetsuppdatering – neutral demo
+- Skolnamn, logotyp, kontaktuppgifter och demomärkning är neutrala. Inga verkliga skolor eller personer representeras.
+- Fiktiva personkoder, reserverad e-postdomän och tydlig märkning på demokorten.
+- Befintliga lokala elevregister raderas inte; vid behov kan demodata laddas om från Import & Lagring.
+
 ### v1.4 — Kompakt topp utan onödig skroll & Fotogalleri som standard
 - **Fotogalleri som standardvy:** Elevregistret startar nu direkt i det kompakta fotogalleriet så lärare och administratörer direkt ser elevernas foton.
 - **Slimmad topp- och filterlist:** De stora statistikrutorna ovanför listorna i *Elevregister* och *Skåp & Kvittenser* har ersatts med en tunn sammanfattningsrad direkt i verktygsfältet, vilket lyfter upp innehållet direkt i bild utan skrollning.
-- **Uppdaterade skärmdumpar:** Nya skärmdumpar för det kompakta fotogalleriet, Apple TV-bildzoomen, Malmö Neptunigymnasium-kortet och den centrerade kvittenspopupen.
+- **Uppdaterade skärmdumpar:** Nya skärmdumpar för det kompakta fotogalleriet, Apple TV-bildzoomen, demokortet och den centrerade kvittenspopupen.
 
 ### v1.3 — Apple TV-bildzoom, centrerad elev-popup, 40 elever & 1-sida A4 för lärare
 - **Apple TV-inspirerad bildzoom (Lightbox):** Klick på valfritt elevfoto öppnar nu en inzoomad popup som animeras mjukt ut från den klickade bilden, med 3D-lutning vid musrörelse, diskret ljusskimmer och piltangentsbläddring genom hela klassen.
@@ -98,10 +105,10 @@ Du behöver **inte** längre använda gamla, instabila ID-kortprogram (t.ex. äl
 - **Kompakt Fotogalleri & 1-sida A4-PDF:** Mindre passfoton i 6–8 kolumner i fotogalleriet samt ny A4-PDF för lärare (`5 × 6` = 30 elever per A4-ark, eller `5 × 7` = 35 elever för större klasser) så hela klassen ryms på en sida.
 - **UTB + initialer som Elev-ID:** Alla elever använder formatet `UTB` + initialer (t.ex. `UTBAHG`) med automatisk generering vid registrering och CSV-import.
 - **Utökat klassregister (40 elever & 36 foton):** 10 elever per klass i 4 klasser (`NA24A`, `TE24B`, `SA23A`, `EK24A`), där 9 av 10 i varje klass har unika studioporträtt och 1 elev per klass saknar foto.
-- **Malmö Neptunigymnasium-kortdesign:** Ljus kommunal kortdesign i Malmögrön (`#006837`) och Öresundsblå (`#8BB8E8`), ren vit vänsterkant, Malmö stad-logga till vänster samt renodlad underrubrik (`Läsår 2026/2027`).
+- **Ljus kortdesign:** Ljus kortdesign i skogsgrön (`#006837`) och ljusblå (`#8BB8E8`), ren vit vänsterkant, logotyp till vänster samt renodlad underrubrik (`Läsår 2026/2027`).
 
-### v1.2 — Neptunigymnasium, Malmö stad-logga & skåpfilter
-- **Malmö stad-logga på ID-kortet:** Logotypen placeras på vänstra sidan direkt bredvid skolnamnet — i skärmförhandsvisningen, CR80-direktutskrift, 300 DPI PNG-export och PDF.
+### v1.2 — Kortmall, logotyp & skåpfilter
+- **logotyp på ID-kortet:** Logotypen placeras på vänstra sidan direkt bredvid skolnamnet — i skärmförhandsvisningen, CR80-direktutskrift, 300 DPI PNG-export och PDF.
 - **Nytt filter *Saknar skåp*:** Snabbknapp direkt i Elevregistrets filterrad för att lista elever utan tilldelat skåpnummer.
 - **Utskriftsguide för Magicard Prima 4:** Inbyggd checklista direkt i ID-kortsvyn för snabb direktutskrift utan externa kortprogram.
 

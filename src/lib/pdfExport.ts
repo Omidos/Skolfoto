@@ -1,5 +1,5 @@
 import { jsPDF } from 'jspdf';
-import { CardTemplate, formatSvDate, formatSvDateTime, Student } from '../types';
+import { CardTemplate, formatSvDate, formatSvDateTime, Student, isDemoStudent } from '../types';
 import { renderCr80CardToDataUrl } from './cardRenderer';
 
 function hexToRgb(hex: string): [number, number, number] {
@@ -47,7 +47,7 @@ export async function exportClassPhotoDirectoryPdf(
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(11.5);
-    doc.text(schoolName || 'Skolkortet', marginX, 7.2);
+    doc.text(students.some(isDemoStudent) ? 'Innehåller fiktiva demodata – ' + (schoolName || 'Skolkortet') : schoolName || 'Skolkortet', marginX, 7.2);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(8.5);
     doc.text(`${heading}  ·  ${students.length} elever`, marginX, 12.6);
@@ -152,7 +152,7 @@ export async function exportLockerReportPdf(
     doc.setTextColor(255, 255, 255);
     doc.setFont('helvetica', 'bold');
     doc.setFontSize(13);
-    doc.text(schoolName || 'Skolkortet', marginX, 9.5);
+    doc.text(students.some(isDemoStudent) ? 'Innehåller fiktiva demodata – ' + (schoolName || 'Skolkortet') : schoolName || 'Skolkortet', marginX, 9.5);
     doc.setFont('helvetica', 'normal');
     doc.setFontSize(9.5);
     doc.text(`${heading}  ·  ${students.length} elever`, marginX, 15.5);
@@ -246,7 +246,7 @@ export async function exportSingleReceiptPdf(
   doc.text(schoolName || 'Skolkortet', marginX, 13);
   doc.setFont('helvetica', 'normal');
   doc.setFontSize(11);
-  doc.text('Kvittens av elevskåp och PIN-kod', marginX, 21);
+  doc.text(isDemoStudent(student) ? 'FIKTIV DEMOKVITTENS – ej giltig kvittens' : 'Kvittens av elevskåp och PIN-kod', marginX, 21);
 
   let y = 44;
 

@@ -7,7 +7,7 @@ import {
   UserRound,
   X,
 } from 'lucide-react';
-import { Student } from '../types';
+import { Student, isDemoStudent } from '../types';
 
 export interface LightboxOriginRect {
   top: number;
@@ -277,6 +277,7 @@ export function PhotoLightboxModal({
           className="mt-4 w-[min(92vw,440px)] bg-white/10 backdrop-blur-xl border border-white/15 rounded-xl px-4 py-3 text-white flex flex-col sm:flex-row sm:items-center justify-between gap-3"
         >
           <div className="min-w-0">
+            {isDemoStudent(student) && <div className="text-[11px] font-semibold text-amber-200">FIKTIV ELEV · AI-GENERERAT FOTO</div>}
             <div className="font-display font-bold text-base leading-tight truncate">
               {student.firstName} {student.lastName}
             </div>

@@ -1,3 +1,4 @@
+import { DEMO_CARD_NOTICE, isDemoStudent } from '../types';
 import JsBarcode from 'jsbarcode';
 import JSZip from 'jszip';
 import QRCode from 'qrcode';
@@ -125,7 +126,7 @@ export async function renderCr80CardToDataUrl(
   const ctx = canvas.getContext('2d');
   if (!ctx) throw new Error('Canvas saknas');
 
-  const isNeptuniLight = (template.cardStyle || 'neptuni_light') === 'neptuni_light';
+  const isLightLayout = (template.cardStyle || 'neptuni_light') === 'neptuni_light';
   const primary = template.primaryColor || '#006837';
   const accent = template.accentColor || '#8BB8E8';
 
@@ -133,8 +134,8 @@ export async function renderCr80CardToDataUrl(
   ctx.fillStyle = '#FFFFFF';
   ctx.fillRect(0, 0, CR80_WIDTH_PX, CR80_HEIGHT_PX);
 
-  // Neptuni Light: coastal wave motif + full-bleed left edge color rail
-  if (isNeptuniLight) {
+  // Light layout: wave motif + full-bleed left edge color rail
+  if (isLightLayout) {
     ctx.save();
     ctx.globalAlpha = 0.16;
     ctx.fillStyle = accent;
@@ -158,10 +159,10 @@ export async function renderCr80CardToDataUrl(
 
   // Top header band
   const headerH = 148;
-  if (isNeptuniLight) {
+  if (isLightLayout) {
     ctx.fillStyle = '#FFFFFF';
     ctx.fillRect(0, 0, CR80_WIDTH_PX, headerH);
-    // Dual Malmö stad / Neptuni accent stripe
+    // Two-tone accent stripe
     ctx.fillStyle = primary;
     ctx.fillRect(0, headerH, Math.round(CR80_WIDTH_PX * 0.75), 10);
     ctx.fillStyle = accent;
@@ -184,13 +185,13 @@ export async function renderCr80CardToDataUrl(
   if (template.logoDataUrl) {
     try {
       const logoImg = await loadImage(template.logoDataUrl);
-      const maxLogoH = isNeptuniLight ? 112 : 98;
-      const maxLogoW = isNeptuniLight ? 124 : 112;
+      const maxLogoH = isLightLayout ? 112 : 98;
+      const maxLogoW = isLightLayout ? 124 : 112;
       const ratio = Math.min(maxLogoW / logoImg.width, maxLogoH / logoImg.height);
       const lw = logoImg.width * ratio;
       const lh = logoImg.height * ratio;
 
-      if (isNeptuniLight) {
+      if (isLightLayout) {
         const ly = (headerH - lh) / 2;
         ctx.drawImage(logoImg, leftOffset, ly, lw, lh);
         textStartX = leftOffset + lw + 26;
@@ -217,12 +218,12 @@ export async function renderCr80CardToDataUrl(
   const titleMaxWidth = CR80_WIDTH_PX - textStartX - 44;
 
   // School name & subtitle
-  ctx.fillStyle = isNeptuniLight ? primary : '#FFFFFF';
+  ctx.fillStyle = isLightLayout ? primary : '#FFFFFF';
   ctx.font = '800 39px "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.textBaseline = 'middle';
-  ctx.fillText(template.schoolName || 'Malmö Neptunigymnasium', textStartX, 56, titleMaxWidth);
+  ctx.fillText(template.schoolName || 'Skolkortet Demo', textStartX, 56, titleMaxWidth);
 
-  ctx.fillStyle = isNeptuniLight ? '#64748B' : 'rgba(255,255,255,0.82)';
+  ctx.fillStyle = isLightLayout ? '#64748B' : 'rgba(255,255,255,0.82)';
   ctx.font = '500 22px "DM Sans", -apple-system, BlinkMacSystemFont, sans-serif';
   ctx.fillText(template.subtitle || 'Elevlegitimation', textStartX, 104, titleMaxWidth);
 
@@ -268,7 +269,7 @@ export async function renderCr80CardToDataUrl(
   ctx.restore();
 
   // Subtle photo frame border
-  ctx.strokeStyle = isNeptuniLight ? `${primary}55` : '#CBD5E1';
+  ctx.strokeStyle = isLightLayout ? `${primary}55` : '#CBD5E1';
   ctx.lineWidth = 2;
   drawRoundedRectPath(ctx, photoX, photoY, photoW, photoH, 14);
   ctx.stroke();
@@ -278,9 +279,9 @@ export async function renderCr80CardToDataUrl(
   const codeIsQr = template.codeType === 'qr';
   const infoMaxW = codeIsQr ? 440 : 620;
 
-  ctx.fillStyle = isNeptuniLight ? primary : '#64748B';
+  ctx.fillStyle = isLightLayout ? primary : '#64748B';
   ctx.font = '700 18px "DM Sans", sans-serif';
-  ctx.fillText('ELEV', infoX, 212);
+  ctx.fillText(isDemoStudent(student) ? 'DEMO · EJ GILTIGT ID' : 'ELEV', infoX, 212);
 
   ctx.fillStyle = '#0F172A';
   ctx.font = '700 44px "Plus Jakarta Sans", sans-serif';
@@ -364,7 +365,7 @@ export async function renderCr80CardToDataUrl(
   }
 
   // Footer strip
-  ctx.fillStyle = isNeptuniLight ? '#F4F8F6' : '#F8FAFC';
+  ctx.fillStyle = isLightLayout ? '#F4F8F6' : '#F8FAFC';
   ctx.fillRect(0, CR80_HEIGHT_PX - 56, CR80_WIDTH_PX, 56);
   ctx.strokeStyle = '#E2E8F0';
   ctx.lineWidth = 1.5;
@@ -376,7 +377,7 @@ export async function renderCr80CardToDataUrl(
   ctx.fillStyle = '#475569';
   ctx.font = '400 17px "DM Sans", sans-serif';
   ctx.fillText(
-    template.footerText || 'Personligt elevkort.',
+    isDemoStudent(student) ? DEMO_CARD_NOTICE : template.footerText || 'Personligt elevkort.',
     48,
     CR80_HEIGHT_PX - 28,
     CR80_WIDTH_PX - 96
@@ -406,6 +407,7 @@ export async function exportMagicardPackageZip(
   const readme = [
     'SKOLKORTET — EXPORTPAKET FÖR MAGICARD PRIMA 4',
     '==============================================',
+    ...(students.some(isDemoStudent) ? ['OBS: Innehåller fiktivt demomaterial. Demopersoner och foton är påhittade; demokort är inte giltiga legitimationer.', ''] : []),
     `Exporterad: ${new Date().toLocaleString('sv-SE')}`,
     `Antal elever: ${students.length}`,
     '',

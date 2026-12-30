@@ -44,9 +44,9 @@ interface IdCardsViewProps {
 }
 
 const COLOR_PRESETS = [
-  { name: 'Malmögrön', primary: '#006837', accent: '#8BB8E8' },
-  { name: 'Neptuni Havsblå', primary: '#00527A', accent: '#9ABEAA' },
-  { name: 'Malmö Gripröd', primary: '#B91C2E', accent: '#006837' },
+  { name: 'Skogsgrön', primary: '#006837', accent: '#8BB8E8' },
+  { name: 'Havsblå', primary: '#00527A', accent: '#9ABEAA' },
+  { name: 'Vinröd', primary: '#B91C2E', accent: '#006837' },
   { name: 'Marinblå', primary: '#1B365D', accent: '#3B6BA5' },
 ];
 
@@ -492,7 +492,7 @@ export function IdCardsView({
               <div className="grid grid-cols-2 gap-1.5">
                 {(
                   [
-                    ['neptuni_light', 'Malmö Neptuni (Ljus)'],
+                    ['neptuni_light', 'Ljus (modern)'],
                     ['classic_band', 'Färgat sidhuvud'],
                   ] as [CardLayoutStyle, string][]
                 ).map(([style, label]) => (

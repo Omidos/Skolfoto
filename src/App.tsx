@@ -20,6 +20,7 @@ import {
   CardTemplate,
   DEFAULT_APP_SETTINGS,
   DEFAULT_CARD_TEMPLATE,
+  isDemoStudent,
   getReceiptPhotoFilename,
   getStudentPhotoFilename,
   LockerLogEntry,
@@ -37,14 +38,14 @@ import {
   getAppSettings,
   getCardTemplate,
   getSavedDirectoryHandle,
-  hasAppliedNeptuniCardDesign,
+  hasAppliedInitialCardDesign,
   hasMigratedUtbIds,
   hasSeededFortyStudents,
-  hasSeededNeptuni,
-  markAppliedNeptuniCardDesign,
+  hasSeededInitialDemo,
+  markAppliedInitialCardDesign,
   markMigratedUtbIds,
   markSeededFortyStudents,
-  markSeededNeptuni,
+  markSeededInitialDemo,
   putStudent,
   putStudentsBatch,
   saveAppSettings,
@@ -143,7 +144,7 @@ export default function App() {
         loadedSettings,
         savedHandle,
         alreadySeeded,
-        appliedNeptuniDesign,
+        appliedInitialDesign,
         migratedUtbIds,
         seededForty,
       ] = await Promise.all([
@@ -151,8 +152,8 @@ export default function App() {
         getCardTemplate(),
         getAppSettings(),
         getSavedDirectoryHandle(),
-        hasSeededNeptuni(),
-        hasAppliedNeptuniCardDesign(),
+        hasSeededInitialDemo(),
+        hasAppliedInitialCardDesign(),
         hasMigratedUtbIds(),
         hasSeededFortyStudents(),
       ]);
@@ -175,7 +176,7 @@ export default function App() {
         });
         await putStudentsBatch(mergedSamples);
         finalStudents = await getAllStudents();
-        await markSeededNeptuni();
+        await markSeededInitialDemo();
         await markMigratedUtbIds();
         await markSeededFortyStudents();
       } else {
@@ -226,21 +227,22 @@ export default function App() {
         }
       }
 
-      if (!appliedNeptuniDesign) {
+      if (!appliedInitialDesign) {
         finalTemplate = {
           ...finalTemplate,
-          schoolName: 'Malmö Neptunigymnasium',
-          subtitle: 'Läsår 2026/2027',
-          cardStyle: 'neptuni_light',
-          primaryColor: '#006837',
-          accentColor: '#8BB8E8',
-          logoDataUrl: finalTemplate.logoDataUrl || DEFAULT_CARD_TEMPLATE.logoDataUrl,
-          footerText: DEFAULT_CARD_TEMPLATE.footerText,
+          ...DEFAULT_CARD_TEMPLATE,
         };
         await saveCardTemplate(finalTemplate);
-        await markAppliedNeptuniCardDesign();
-      } else if (finalTemplate.subtitle === 'Elevlegitimation · Läsår 2026/2027') {
-        finalTemplate = { ...finalTemplate, subtitle: 'Läsår 2026/2027' };
+        await markAppliedInitialCardDesign();
+      } else if (finalTemplate.logoDataUrl === '/assets/aistudio/images_dbc3b460.jpeg') {
+        // Replace the retired bundled logo/template only; leave custom local templates intact.
+        finalTemplate = {
+          ...finalTemplate,
+          schoolName: DEFAULT_CARD_TEMPLATE.schoolName,
+          subtitle: DEFAULT_CARD_TEMPLATE.subtitle,
+          logoDataUrl: DEFAULT_CARD_TEMPLATE.logoDataUrl,
+          footerText: DEFAULT_CARD_TEMPLATE.footerText,
+        };
         await saveCardTemplate(finalTemplate);
       }
 
@@ -687,24 +689,12 @@ export default function App() {
       const samples = await buildSampleStudents();
       await putStudentsBatch(samples);
       setStudents(await getAllStudents());
-      if (
-        template.schoolName !== 'Malmö Neptunigymnasium' ||
-        !template.logoDataUrl
-      ) {
-        const updatedTpl = {
-          ...template,
-          schoolName: 'Malmö Neptunigymnasium',
-          logoDataUrl: template.logoDataUrl || DEFAULT_CARD_TEMPLATE.logoDataUrl,
-        };
-        setTemplate(updatedTpl);
-        await saveCardTemplate(updatedTpl);
-      }
-      await markSeededNeptuni();
+      await markSeededInitialDemo();
       await markMigratedUtbIds();
       await markSeededFortyStudents();
       notify(
         'success',
-        `Malmö Neptunigymnasium laddat: ${samples.length} elever i 4 klasser (10 per klass, 9 med foto och 1 utan).`
+        `Fiktivt demoregister laddat: ${samples.length} elever i 4 klasser (10 per klass, 9 med foto och 1 utan).`
       );
     } catch {
       notify('error', 'Kunde inte ladda exempeldata.');
@@ -871,6 +861,13 @@ export default function App() {
               </button>
             </div>
           </header>
+
+          <div className="px-3 sm:px-5 py-2 bg-amber-50 border-b border-amber-200 text-xs text-amber-900 leading-relaxed" role="note">
+            <strong>FIKTIVT DEMOMATERIAL</strong> · Medföljande elever, foton, uppgifter, skola och kvittenser är påhittade. Foton är AI-genererade. Ingen verklig skola representeras.
+            {students.some((student) => !isDemoStudent(student)) && (
+              <span> Egna importerade eller ändrade uppgifter kan vara verkliga och omfattas inte av demomärkningen.</span>
+            )}
+          </div>
 
           {/* Main Content Area */}
           <main className="flex-1 px-3 py-3 sm:px-5 sm:py-3.5 max-w-[1440px] w-full mx-auto">

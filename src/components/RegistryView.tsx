@@ -169,8 +169,8 @@ export function RegistryView({
           >
             <Sparkles className="w-4 h-4 text-[#1B365D]" />
             {loadingSample
-              ? 'Laddar Malmö Neptunigymnasium...'
-              : 'Ladda Neptunigymnasium (40 elever · 4 klasser)'}
+              ? 'Laddar fiktiv demo...'
+              : 'Ladda fiktiv demo (40 elever · 4 klasser)'}
           </button>
           <button
             type="button"

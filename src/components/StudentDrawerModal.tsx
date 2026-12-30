@@ -15,6 +15,7 @@ import {
   getStudentPhotoFilename,
   Student,
 } from '../types';
+import { isDemoStudent } from '../types';
 
 interface StudentDrawerModalProps {
   student: Student | null;
@@ -178,6 +179,7 @@ export function StudentDrawerModal({
             <h2 className="font-display font-bold text-lg text-slate-900 truncate">
               {isNew ? 'Lägg till elev' : `${form.firstName} ${form.lastName}`}
             </h2>
+            {!isNew && isDemoStudent(form) && <p className="text-xs font-semibold text-amber-800">FIKTIV ELEV · DEMODATA</p>}
             <p className="text-xs text-slate-500 mt-0.5">
               {isNew
                 ? 'Sparas lokalt i din IndexedDB-databas'

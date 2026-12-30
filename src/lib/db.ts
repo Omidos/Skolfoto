@@ -149,7 +149,8 @@ export async function saveAppSettings(settings: AppSettings): Promise<void> {
   await txDone(tx);
 }
 
-export async function hasSeededNeptuni(): Promise<boolean> {
+// Legacy setting-key strings are retained for existing IndexedDB installations.
+export async function hasSeededInitialDemo(): Promise<boolean> {
   const db = await openDb();
   const tx = db.transaction(STORE_SETTINGS, 'readonly');
   const record = await reqToPromise(
@@ -160,14 +161,14 @@ export async function hasSeededNeptuni(): Promise<boolean> {
   return Boolean(record?.value);
 }
 
-export async function markSeededNeptuni(): Promise<void> {
+export async function markSeededInitialDemo(): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(STORE_SETTINGS, 'readwrite');
   tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniSeededV2', value: true });
   await txDone(tx);
 }
 
-export async function hasAppliedNeptuniCardDesign(): Promise<boolean> {
+export async function hasAppliedInitialCardDesign(): Promise<boolean> {
   const db = await openDb();
   const tx = db.transaction(STORE_SETTINGS, 'readonly');
   const record = await reqToPromise(
@@ -178,7 +179,7 @@ export async function hasAppliedNeptuniCardDesign(): Promise<boolean> {
   return Boolean(record?.value);
 }
 
-export async function markAppliedNeptuniCardDesign(): Promise<void> {
+export async function markAppliedInitialCardDesign(): Promise<void> {
   const db = await openDb();
   const tx = db.transaction(STORE_SETTINGS, 'readwrite');
   tx.objectStore(STORE_SETTINGS).put({ key: 'neptuniCardDesignV3', value: true });
